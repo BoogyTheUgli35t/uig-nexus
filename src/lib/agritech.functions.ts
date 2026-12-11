@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireProduct } from "@/lib/require-product";
 
 export const FARMER_STATUSES = ["active", "onboarding", "inactive"] as const;
 export const FIELD_STATUSES = ["healthy", "at_risk", "critical"] as const;
@@ -9,7 +9,7 @@ export const IMAGE_SOURCES = ["drone", "manual"] as const;
 
 /** Overview: farmers, fields, sensors, yield predictions, alerts + KPIs. */
 export const getAgriWorkspace = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("agritech")])
   .handler(async ({ context }) => {
     const { supabase } = context;
     const [
@@ -100,7 +100,7 @@ const OnboardFarmerSchema = z.object({
 /** Farmer onboarding wizard's final step: creates the farmer and, if given, their
  * first field in one go. */
 export const onboardFarmer = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("agritech")])
   .inputValidator((i: unknown) => OnboardFarmerSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: farmer, error } = await context.supabase
@@ -140,7 +140,7 @@ const UpdateFieldStatusSchema = z.object({
 /** Updating a field to at_risk/critical raises a real alert row (not just a badge
  * change) so it surfaces on the alerting panel. */
 export const updateFieldStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("agritech")])
   .inputValidator((i: unknown) => UpdateFieldStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const health = data.status === "healthy" ? 90 : data.status === "at_risk" ? 60 : 30;
@@ -179,7 +179,7 @@ export const updateFieldStatus = createServerFn({ method: "POST" })
   });
 
 export const acknowledgeAlert = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("agritech")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -198,7 +198,7 @@ const RenameCooperativeSchema = z.object({
 });
 
 export const renameCooperative = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("agritech")])
   .inputValidator((i: unknown) => RenameCooperativeSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -211,7 +211,7 @@ export const renameCooperative = createServerFn({ method: "POST" })
 
 /** Field detail: field row + farmer + sensor history + images. */
 export const getFieldDetail = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("agritech")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { data: field, error } = await context.supabase
@@ -263,7 +263,7 @@ const AddFieldImageSchema = z.object({
 });
 
 export const addFieldImage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("agritech")])
   .inputValidator((i: unknown) => AddFieldImageSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("field_images").insert({
@@ -278,7 +278,7 @@ export const addFieldImage = createServerFn({ method: "POST" })
   });
 
 export const removeFieldImage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("agritech")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("field_images").delete().eq("id", data.id);
@@ -299,7 +299,7 @@ const LinkFarmerSchema = z.object({
 });
 
 export const linkFarmerAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("agritech")])
   .inputValidator((i: unknown) => LinkFarmerSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -322,7 +322,7 @@ export const linkFarmerAccount = createServerFn({ method: "POST" })
 /** The signed-in farmer's own record + fields, or null if this account isn't
  * linked to a farmer record yet. */
 export const getMyFarmerProfile = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("agritech")])
   .handler(async ({ context }) => {
     const { data: farmer, error } = await context.supabase
       .from("farmers")

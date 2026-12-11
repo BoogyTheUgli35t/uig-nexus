@@ -180,6 +180,22 @@ export type Database = {
           },
         ]
       }
+      billing_test_accounts: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       billing_transactions: {
         Row: {
           amount_kobo: number
@@ -1521,6 +1537,144 @@ export type Database = {
           },
         ]
       }
+      product_catalog: {
+        Row: {
+          annual_usd: number
+          created_at: string
+          monthly_usd: number
+          name: string
+          sales_enabled: boolean
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          annual_usd: number
+          created_at?: string
+          monthly_usd: number
+          name: string
+          sales_enabled?: boolean
+          slug: string
+        }
+        Update: {
+          annual_usd?: number
+          created_at?: string
+          monthly_usd?: number
+          name?: string
+          sales_enabled?: boolean
+          slug?: string
+        }
+        Relationships: []
+      }
+      product_subscriptions: {
+        Row: {
+          billing_interval: string
+          cancel_at_period_end: boolean
+          created_at: string
+          environment: string
+          id: string
+          paid_through: string | null
+          product_slug: string
+          status: string
+          stripe_customer_id: string
+          stripe_subscription_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_interval?: string
+          cancel_at_period_end?: boolean
+          created_at?: string
+          environment: string
+          id?: string
+          paid_through?: string | null
+          product_slug: string
+          status?: string
+          stripe_customer_id: string
+          stripe_subscription_id: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          billing_interval?: string
+          cancel_at_period_end?: boolean
+          created_at?: string
+          environment?: string
+          id?: string
+          paid_through?: string | null
+          product_slug?: string
+          status?: string
+          stripe_customer_id?: string
+          stripe_subscription_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_subscriptions_product_slug_fkey"
+            columns: ["product_slug"]
+            isOneToOne: false
+            referencedRelation: "product_catalog"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "product_subscriptions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "product_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_workspace_members: {
+        Row: {
+          created_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_workspace_members_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "product_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_workspaces: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -2221,6 +2375,74 @@ export type Database = {
           },
         ]
       }
+      stripe_checkout_links: {
+        Row: {
+          billing_interval: string
+          created_at: string
+          environment: string
+          product_slug: string
+          session_id: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_interval: string
+          created_at?: string
+          environment: string
+          product_slug: string
+          session_id: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          billing_interval?: string
+          created_at?: string
+          environment?: string
+          product_slug?: string
+          session_id?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stripe_checkout_links_product_slug_fkey"
+            columns: ["product_slug"]
+            isOneToOne: false
+            referencedRelation: "product_catalog"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "stripe_checkout_links_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "product_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stripe_processed_events: {
+        Row: {
+          environment: string
+          event_id: string
+          event_type: string
+          processed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          environment: string
+          event_id: string
+          event_type: string
+          processed_at?: string
+        }
+        Update: {
+          environment?: string
+          event_id?: string
+          event_type?: string
+          processed_at?: string
+        }
+        Relationships: []
+      }
       tasks: {
         Row: {
           assignee_id: string | null
@@ -2531,6 +2753,8 @@ export type Database = {
           division_selection_completed: boolean | null
           notifications_enabled: boolean | null
           primary_division: string | null
+          reduced_motion: boolean
+          sound_enabled: boolean
           updated_at: string
           user_id: string
         }
@@ -2540,6 +2764,8 @@ export type Database = {
           division_selection_completed?: boolean | null
           notifications_enabled?: boolean | null
           primary_division?: string | null
+          reduced_motion?: boolean
+          sound_enabled?: boolean
           updated_at?: string
           user_id: string
         }
@@ -2548,6 +2774,8 @@ export type Database = {
           division_selection_completed?: boolean | null
           notifications_enabled?: boolean | null
           primary_division?: string | null
+          reduced_motion?: boolean
+          sound_enabled?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -2704,6 +2932,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_use_product: { Args: { _slug: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

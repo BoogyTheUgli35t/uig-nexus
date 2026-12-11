@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireProduct } from "@/lib/require-product";
 
 export const MODEL_LIFECYCLE = ["draft", "training", "trained", "deployed", "monitoring"] as const;
 
@@ -26,7 +26,7 @@ const SOURCE_DIVISIONS = [
 
 /** Overview: datasets, models, predictions + KPIs for UIG Intelligence. */
 export const getIntelligenceWorkspace = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("intelligence")])
   .handler(async ({ context }) => {
     const { supabase } = context;
     const [{ data: datasets }, { data: models }, { data: predictions }] = await Promise.all([
@@ -88,7 +88,7 @@ const AddDatasetSchema = z.object({
 });
 
 export const addDataset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("intelligence")])
   .inputValidator((i: unknown) => AddDatasetSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("datasets").insert({
@@ -114,7 +114,7 @@ const CreateModelSchema = z.object({
 });
 
 export const createModel = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("intelligence")])
   .inputValidator((i: unknown) => CreateModelSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("models").insert({
@@ -135,7 +135,7 @@ const AdvanceModelSchema = z.object({ id: z.string().uuid() });
 
 /** Move a model to the next lifecycle stage. "training" → "trained" simulates an evaluation accuracy. */
 export const advanceModel = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("intelligence")])
   .inputValidator((i: unknown) => AdvanceModelSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: model, error: readErr } = await context.supabase
@@ -200,7 +200,7 @@ const RunPredictionSchema = z.object({
 
 /** Run a live AI prediction against a model and persist the result. */
 export const runPrediction = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("intelligence")])
   .inputValidator((i: unknown) => RunPredictionSchema.parse(i))
   .handler(async ({ context, data }) => {
     let modelContext = "a general-purpose UIG Intelligence model";
@@ -245,7 +245,7 @@ const ASSISTANT_SYSTEM_PROMPT =
 
 /** Loads the signed-in user's persisted chat history (most recent 40 messages). */
 export const listMyChatMessages = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("intelligence")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("ai_chat_messages")
@@ -265,7 +265,7 @@ const SendChatMessageSchema = z.object({
  * ~12 turns of real conversation history as context, and persists the reply too —
  * a genuine conversation thread rather than a one-shot Q&A. */
 export const sendChatMessage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("intelligence")])
   .inputValidator((i: unknown) => SendChatMessageSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: history } = await context.supabase
@@ -300,7 +300,7 @@ export const sendChatMessage = createServerFn({ method: "POST" })
   });
 
 export const clearMyChat = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("intelligence")])
   .handler(async ({ context }) => {
     const { error } = await context.supabase
       .from("ai_chat_messages")

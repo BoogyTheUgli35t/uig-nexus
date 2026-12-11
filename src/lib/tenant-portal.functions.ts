@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireProduct } from "@/lib/require-product";
 
 /**
  * Tenant self-service portal.
@@ -31,7 +31,7 @@ export const MAINTENANCE_STATUSES = [
 
 /** The signed-in tenant's lease, unit, property and maintenance history. */
 export const getMyTenancy = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
 
@@ -106,7 +106,7 @@ const RaiseRequestSchema = z.object({
 
 /** File a maintenance request against the caller's own tenancy. */
 export const raiseMaintenanceRequest = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => RaiseRequestSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
@@ -140,7 +140,7 @@ export const raiseMaintenanceRequest = createServerFn({ method: "POST" })
 
 /** Every maintenance request across the portfolio, for Real Estate staff. */
 export const listMaintenanceRequests = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("maintenance_requests")
@@ -159,7 +159,7 @@ const UpdateRequestSchema = z.object({
 });
 
 export const updateMaintenanceRequest = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UpdateRequestSchema.parse(i))
   .handler(async ({ context, data }) => {
     const resolved = data.status === "resolved" || data.status === "closed";
@@ -187,7 +187,7 @@ const LinkTenantSchema = z.object({
  * linkFarmerAccount. Staff-only by RLS on `tenants`.
  */
 export const linkTenantAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => LinkTenantSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

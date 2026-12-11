@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireProduct } from "@/lib/require-product";
 
 export const PROPERTY_TYPES = ["residential", "commercial", "land", "mixed_use"] as const;
 export const PROPERTY_STATUSES = ["available", "reserved", "sold", "rented", "off_market"] as const;
@@ -17,7 +17,7 @@ export const ACTIVITY_TYPES = ["call", "email", "viewing", "note", "stage_change
 
 /** Overview: properties, tenants, investors, leads + KPIs for UIG Real Estate. */
 export const getRealEstateWorkspace = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .handler(async ({ context }) => {
     const { supabase } = context;
     const [{ data: properties }, { data: tenants }, { data: investors }, { data: leads }] =
@@ -115,7 +115,7 @@ const ListPropertiesSchema = z.object({
 });
 
 export const listPropertiesFiltered = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => ListPropertiesSchema.parse(i ?? {}))
   .handler(async ({ context, data }) => {
     let query = context.supabase
@@ -164,7 +164,7 @@ export const listPropertiesFiltered = createServerFn({ method: "GET" })
 const PropertyIdSchema = z.object({ id: z.string().uuid() });
 
 export const getPropertyDetail = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => PropertyIdSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { supabase } = context;
@@ -250,7 +250,7 @@ const CreatePropertySchema = z.object({
 });
 
 export const createProperty = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => CreatePropertySchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: row, error } = await context.supabase
@@ -288,7 +288,7 @@ const UpdatePropertySchema = z.object({
 });
 
 export const updateProperty = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UpdatePropertySchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -312,7 +312,7 @@ const UpdatePropertyStatusSchema = z.object({
 });
 
 export const updatePropertyStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UpdatePropertyStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -336,7 +336,7 @@ const AddUnitSchema = z.object({
 });
 
 export const addUnit = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => AddUnitSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("property_units").insert({
@@ -360,7 +360,7 @@ const UpdateUnitStatusSchema = z.object({
 });
 
 export const updateUnitStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UpdateUnitStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -379,7 +379,7 @@ export const updateUnitStatus = createServerFn({ method: "POST" })
 const UnitIdSchema = z.object({ id: z.string().uuid() });
 
 export const getUnitDetail = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UnitIdSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { supabase } = context;
@@ -427,7 +427,7 @@ const CreateTenantSchema = z.object({
 });
 
 export const createTenant = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => CreateTenantSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: row, error } = await context.supabase
@@ -461,7 +461,7 @@ const AssignTenantSchema = z.object({
 });
 
 export const assignTenantToUnit = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => AssignTenantSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -482,7 +482,7 @@ const UpdateTenantPaymentSchema = z.object({
 });
 
 export const updateTenantPaymentStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UpdateTenantPaymentSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -501,7 +501,7 @@ export const updateTenantPaymentStatus = createServerFn({ method: "POST" })
 const UploadLeaseDocSchema = z.object({ id: z.string().uuid(), file_path: z.string().min(1) });
 
 export const attachLeaseDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UploadLeaseDocSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -515,7 +515,7 @@ export const attachLeaseDocument = createServerFn({ method: "POST" })
 const TenantIdSchema = z.object({ id: z.string().uuid() });
 
 export const sendLeaseForSignature = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => TenantIdSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -532,7 +532,7 @@ const RecordSignatureSchema = z.object({
 });
 
 export const recordLeaseSignature = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => RecordSignatureSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -548,7 +548,7 @@ export const recordLeaseSignature = createServerFn({ method: "POST" })
   });
 
 export const voidLease = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => TenantIdSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -571,7 +571,7 @@ const AddLeadSchema = z.object({
 });
 
 export const addLead = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => AddLeadSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("leads").insert({
@@ -594,7 +594,7 @@ const UpdateLeadStageSchema = z.object({
 });
 
 export const updateLeadStage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UpdateLeadStageSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: lead, error } = await context.supabase
@@ -631,7 +631,7 @@ const AddLeadActivitySchema = z.object({
 });
 
 export const addLeadActivity = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => AddLeadActivitySchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("crm_activities").insert({
@@ -651,7 +651,7 @@ export const addLeadActivity = createServerFn({ method: "POST" })
   });
 
 export const listLeadActivities = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => z.object({ lead_id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { data: rows, error } = await context.supabase
@@ -666,7 +666,7 @@ export const listLeadActivities = createServerFn({ method: "GET" })
 // =============== Reports ===============
 
 export const getRealEstateReports = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .handler(async ({ context }) => {
     const { supabase } = context;
     const [{ data: properties }, { data: units }, { data: tenants }, { data: leads }] =
@@ -738,7 +738,7 @@ const LinkInvestorSchema = z.object({
 });
 
 export const linkInvestorAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => LinkInvestorSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -761,7 +761,7 @@ export const linkInvestorAccount = createServerFn({ method: "POST" })
 /** The signed-in investor's own portfolio row, or null if this account isn't
  * linked to an investor record yet. */
 export const getMyInvestorProfile = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("investors")

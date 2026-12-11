@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireProduct } from "@/lib/require-product";
 
 export const SHIPMENT_STATUSES = [
   "pending",
@@ -18,7 +18,7 @@ export const ROUTE_STATUSES = ["active", "planned", "suspended"] as const;
 
 /** Overview: shipments, drivers, vehicles, routes + KPIs + maintenance/license alerts. */
 export const getLogisticsWorkspace = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .handler(async ({ context }) => {
     const { supabase } = context;
     const [{ data: shipments }, { data: drivers }, { data: vehicles }, { data: routes }] =
@@ -109,7 +109,7 @@ const AddShipmentSchema = z.object({
 const randomCode = () => "TRK-" + Math.random().toString(36).slice(2, 8).toUpperCase();
 
 export const addShipment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => AddShipmentSchema.parse(i))
   .handler(async ({ context, data }) => {
     const reference = "UIG-SHP-" + Math.floor(10000 + Math.random() * 89999);
@@ -150,7 +150,7 @@ const UpdateShipmentStatusSchema = z.object({
 });
 
 export const updateShipmentStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => UpdateShipmentStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const patch: { status: (typeof SHIPMENT_STATUSES)[number]; delivered_at?: string } = {
@@ -176,7 +176,7 @@ const AssignShipmentSchema = z.object({
 });
 
 export const assignShipment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => AssignShipmentSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -193,7 +193,7 @@ export const assignShipment = createServerFn({ method: "POST" })
 /** Shipment detail: full row + driver/route names + full event timeline. */
 export const getShipmentDetail = createServerFn({ method: "GET" })
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .handler(async ({ context, data }) => {
     const { data: shipment, error } = await context.supabase
       .from("shipments")
@@ -226,7 +226,7 @@ const PodSchema = z.object({
  * happens client-side straight to the `pod-photos` bucket (same pattern as other
  * divisions' direct-to-storage uploads); this just records the resulting URL. */
 export const completeDeliveryWithPod = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => PodSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: shipment, error } = await context.supabase
@@ -270,7 +270,7 @@ const UpdateVehicleStatusSchema = z.object({
 });
 
 export const updateVehicleStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => UpdateVehicleStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -291,7 +291,7 @@ const AddMaintenanceLogSchema = z.object({
 });
 
 export const addMaintenanceLog = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => AddMaintenanceLogSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("vehicle_maintenance_logs").insert({
@@ -318,7 +318,7 @@ export const addMaintenanceLog = createServerFn({ method: "POST" })
   });
 
 export const listMaintenanceLogs = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("vehicle_maintenance_logs")
@@ -336,7 +336,7 @@ const AddRouteStopSchema = z.object({
 });
 
 export const addRouteStop = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => AddRouteStopSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("route_stops").insert({
@@ -352,7 +352,7 @@ export const addRouteStop = createServerFn({ method: "POST" })
 const ToggleRouteStopSchema = z.object({ id: z.string().uuid(), completed: z.boolean() });
 
 export const toggleRouteStop = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => ToggleRouteStopSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -367,7 +367,7 @@ export const toggleRouteStop = createServerFn({ method: "POST" })
   });
 
 export const listRouteStops = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("route_stops")
@@ -383,7 +383,7 @@ const AssignRouteDriverSchema = z.object({
 });
 
 export const assignRouteDriver = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => AssignRouteDriverSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -404,7 +404,7 @@ export const assignRouteDriver = createServerFn({ method: "POST" })
  * three other pages.
  */
 export const getDriverDetail = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { data: driver, error } = await context.supabase
@@ -454,7 +454,7 @@ const UpdateDriverStatusSchema = z.object({
 /** Dispatch-side status change, as opposed to `updateMyDriverStatus` which the
  * driver calls for their own record. */
 export const updateDriverStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => UpdateDriverStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -474,7 +474,7 @@ const LinkDriverSchema = z.object({
 });
 
 export const linkDriverAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => LinkDriverSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -497,7 +497,7 @@ export const linkDriverAccount = createServerFn({ method: "POST" })
 /** The signed-in driver's own profile, or null if this account isn't linked to a
  * driver record yet. */
 export const getMyDriverProfile = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("drivers")
@@ -510,7 +510,7 @@ export const getMyDriverProfile = createServerFn({ method: "GET" })
 
 /** Shipments assigned to the signed-in driver — the mobile task-view queue. */
 export const getMyDriverTasks = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .handler(async ({ context }) => {
     const { data: driver, error: driverErr } = await context.supabase
       .from("drivers")
@@ -536,7 +536,7 @@ export const getMyDriverTasks = createServerFn({ method: "GET" })
 const UpdateMyDriverStatusSchema = z.object({ status: z.enum(DRIVER_STATUSES) });
 
 export const updateMyDriverStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("logistics")])
   .inputValidator((i: unknown) => UpdateMyDriverStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase

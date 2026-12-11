@@ -52,6 +52,7 @@ import { Route as ApexPortalMessagesRouteImport } from './routes/_apex.portal.me
 import { Route as ApexPortalMyFarmRouteImport } from './routes/_apex.portal.my-farm'
 import { Route as ApexPortalMyInvestmentsRouteImport } from './routes/_apex.portal.my-investments'
 import { Route as ApexPortalMyTenancyRouteImport } from './routes/_apex.portal.my-tenancy'
+import { Route as ApexPortalProductsRouteImport } from './routes/_apex.portal.products'
 import { Route as ApexPortalSettingsRouteImport } from './routes/_apex.portal.settings'
 import { Route as ApiPublicClientErrorRouteImport } from './routes/api/public/client-error'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
@@ -351,6 +352,11 @@ const ApexPortalMyInvestmentsRoute = ApexPortalMyInvestmentsRouteImport.update({
 const ApexPortalMyTenancyRoute = ApexPortalMyTenancyRouteImport.update({
   id: '/portal/my-tenancy',
   path: '/portal/my-tenancy',
+  getParentRoute: () => ApexRoute,
+} as any)
+const ApexPortalProductsRoute = ApexPortalProductsRouteImport.update({
+  id: '/portal/products',
+  path: '/portal/products',
   getParentRoute: () => ApexRoute,
 } as any)
 const ApexPortalSettingsRoute = ApexPortalSettingsRouteImport.update({
@@ -882,6 +888,7 @@ export interface FileRoutesByFullPath {
   '/portal/my-farm': typeof ApexPortalMyFarmRoute
   '/portal/my-investments': typeof ApexPortalMyInvestmentsRoute
   '/portal/my-tenancy': typeof ApexPortalMyTenancyRoute
+  '/portal/products': typeof ApexPortalProductsRoute
   '/portal/settings': typeof ApexPortalSettingsRoute
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -1007,6 +1014,7 @@ export interface FileRoutesByTo {
   '/portal/my-farm': typeof ApexPortalMyFarmRoute
   '/portal/my-investments': typeof ApexPortalMyInvestmentsRoute
   '/portal/my-tenancy': typeof ApexPortalMyTenancyRoute
+  '/portal/products': typeof ApexPortalProductsRoute
   '/portal/settings': typeof ApexPortalSettingsRoute
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -1130,6 +1138,7 @@ export interface FileRoutesById {
   '/_apex/portal/my-farm': typeof ApexPortalMyFarmRoute
   '/_apex/portal/my-investments': typeof ApexPortalMyInvestmentsRoute
   '/_apex/portal/my-tenancy': typeof ApexPortalMyTenancyRoute
+  '/_apex/portal/products': typeof ApexPortalProductsRoute
   '/_apex/portal/settings': typeof ApexPortalSettingsRoute
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -1259,6 +1268,7 @@ export interface FileRouteTypes {
     | '/portal/my-farm'
     | '/portal/my-investments'
     | '/portal/my-tenancy'
+    | '/portal/products'
     | '/portal/settings'
     | '/api/public/client-error'
     | '/api/public/health'
@@ -1384,6 +1394,7 @@ export interface FileRouteTypes {
     | '/portal/my-farm'
     | '/portal/my-investments'
     | '/portal/my-tenancy'
+    | '/portal/products'
     | '/portal/settings'
     | '/api/public/client-error'
     | '/api/public/health'
@@ -1506,6 +1517,7 @@ export interface FileRouteTypes {
     | '/_apex/portal/my-farm'
     | '/_apex/portal/my-investments'
     | '/_apex/portal/my-tenancy'
+    | '/_apex/portal/products'
     | '/_apex/portal/settings'
     | '/api/public/client-error'
     | '/api/public/health'
@@ -1930,6 +1942,13 @@ declare module '@tanstack/react-router' {
       path: '/portal/my-tenancy'
       fullPath: '/portal/my-tenancy'
       preLoaderRoute: typeof ApexPortalMyTenancyRouteImport
+      parentRoute: typeof ApexRoute
+    }
+    '/_apex/portal/products': {
+      id: '/_apex/portal/products'
+      path: '/portal/products'
+      fullPath: '/portal/products'
+      preLoaderRoute: typeof ApexPortalProductsRouteImport
       parentRoute: typeof ApexRoute
     }
     '/_apex/portal/settings': {
@@ -2780,6 +2799,7 @@ interface ApexRouteChildren {
   ApexPortalMyFarmRoute: typeof ApexPortalMyFarmRoute
   ApexPortalMyInvestmentsRoute: typeof ApexPortalMyInvestmentsRoute
   ApexPortalMyTenancyRoute: typeof ApexPortalMyTenancyRoute
+  ApexPortalProductsRoute: typeof ApexPortalProductsRoute
   ApexPortalSettingsRoute: typeof ApexPortalSettingsRoute
   ApexPortalAdminAccessRequestsRoute: typeof ApexPortalAdminAccessRequestsRoute
   ApexPortalAdminAuditRoute: typeof ApexPortalAdminAuditRoute
@@ -2809,6 +2829,7 @@ const ApexRouteChildren: ApexRouteChildren = {
   ApexPortalMyFarmRoute: ApexPortalMyFarmRoute,
   ApexPortalMyInvestmentsRoute: ApexPortalMyInvestmentsRoute,
   ApexPortalMyTenancyRoute: ApexPortalMyTenancyRoute,
+  ApexPortalProductsRoute: ApexPortalProductsRoute,
   ApexPortalSettingsRoute: ApexPortalSettingsRoute,
   ApexPortalAdminAccessRequestsRoute: ApexPortalAdminAccessRequestsRoute,
   ApexPortalAdminAuditRoute: ApexPortalAdminAuditRoute,

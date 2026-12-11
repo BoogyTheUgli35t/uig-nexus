@@ -8,6 +8,13 @@
       "when": 1793654072209,
       "tag": "0000_idea_comments_and_source",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796967537590,
+      "tag": "0001_paid_product_access",
+      "breakpoints": true
     }
   ]
 }

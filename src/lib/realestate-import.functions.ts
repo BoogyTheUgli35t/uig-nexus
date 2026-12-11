@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireProduct } from "@/lib/require-product";
 import { IMPORT_ENTITIES, buildPreview } from "@/lib/realestate-import";
 
 /**
@@ -16,7 +16,7 @@ const CommitSchema = z.object({
 });
 
 export const commitRealEstateImport = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => CommitSchema.parse(i))
   .handler(async ({ context, data }) => {
     const preview = buildPreview(data.entity, data.csv, 1000);

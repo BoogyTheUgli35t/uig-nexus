@@ -1,13 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireProduct } from "@/lib/require-product";
 
 export const IDEA_STATUSES = ["concept", "prototype", "pilot", "production"] as const;
 export const PROTOTYPE_STATUSES = ["concept", "design", "build", "pilot", "ready"] as const;
 
 /** Overview: ideas, prototypes, partners + KPIs for the UIG Innovation Lab. */
 export const getInnovationWorkspace = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .handler(async ({ context }) => {
     const { supabase } = context;
     const [{ data: ideas }, { data: prototypes }, { data: partners }] = await Promise.all([
@@ -41,7 +41,7 @@ const SubmitIdeaSchema = z.object({
 });
 
 export const submitIdea = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => SubmitIdeaSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("ideas").insert({
@@ -64,7 +64,7 @@ const CreatePrototypeSchema = z.object({
 });
 
 export const createPrototype = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => CreatePrototypeSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("prototypes").insert({
@@ -84,7 +84,7 @@ const UpdatePrototypeStatusSchema = z.object({
 });
 
 export const updatePrototypeStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => UpdatePrototypeStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -101,7 +101,7 @@ const UpdateIdeaStatusSchema = z.object({
 });
 
 export const updateIdeaStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => UpdateIdeaStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -119,7 +119,7 @@ const AddPartnerSchema = z.object({
 });
 
 export const addPartner = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => AddPartnerSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("partners").insert({
@@ -139,7 +139,7 @@ const AddScreenshotSchema = z.object({
 });
 
 export const addPrototypeScreenshot = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => AddScreenshotSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: proto, error: readErr } = await context.supabase
@@ -158,7 +158,7 @@ export const addPrototypeScreenshot = createServerFn({ method: "POST" })
   });
 
 export const removePrototypeScreenshot = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => AddScreenshotSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: proto, error: readErr } = await context.supabase
@@ -195,7 +195,7 @@ async function callLovableAI(messages: { role: string; content: string }[]) {
 }
 
 export const listChecklist = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => z.object({ idea_id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { data: items, error } = await context.supabase
@@ -211,7 +211,7 @@ export const listChecklist = createServerFn({ method: "GET" })
  * each call appends a fresh batch rather than overwriting, so a team can regenerate
  * for a new phase without losing progress on existing items. */
 export const generateMvpChecklist = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => z.object({ idea_id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { data: idea, error: ideaErr } = await context.supabase
@@ -255,7 +255,7 @@ export const generateMvpChecklist = createServerFn({ method: "POST" })
   });
 
 export const toggleChecklistItem = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid(), done: z.boolean() }).parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -269,7 +269,7 @@ export const toggleChecklistItem = createServerFn({ method: "POST" })
 // =============== Demo day scheduler ===============
 
 export const listDemoDays = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .handler(async ({ context }) => {
     const [{ data: days, error }, { data: slots }] = await Promise.all([
       context.supabase
@@ -288,7 +288,7 @@ const CreateDemoDaySchema = z.object({
 });
 
 export const createDemoDay = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => CreateDemoDaySchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -305,7 +305,7 @@ const ScheduleSlotSchema = z.object({
 });
 
 export const scheduleSlot = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => ScheduleSlotSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("demo_day_slots").insert({
@@ -318,7 +318,7 @@ export const scheduleSlot = createServerFn({ method: "POST" })
   });
 
 export const unscheduleSlot = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("demo_day_slots").delete().eq("id", data.id);
@@ -329,7 +329,7 @@ export const unscheduleSlot = createServerFn({ method: "POST" })
 // =============== Experiment log (optionally tied to a real Intelligence model) ===============
 
 export const listExperiments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("experiments")
@@ -342,7 +342,7 @@ export const listExperiments = createServerFn({ method: "GET" })
 /** Models available to link an experiment to — pulled straight from UIG
  * Intelligence's own `models` table, so this is a real cross-division link. */
 export const listLinkableModels = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("models")
@@ -360,7 +360,7 @@ const CreateExperimentSchema = z.object({
 });
 
 export const createExperiment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => CreateExperimentSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("experiments").insert({
@@ -383,7 +383,7 @@ const UpdateExperimentSchema = z.object({
 });
 
 export const updateExperiment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => UpdateExperimentSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -407,7 +407,7 @@ export const updateExperiment = createServerFn({ method: "POST" })
 export const SUBMISSION_STATUSES = ["new", "reviewing", "accepted", "declined"] as const;
 
 export const listInnovationSubmissions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("innovation_submissions")
@@ -424,7 +424,7 @@ const ReviewSubmissionSchema = z.object({
 });
 
 export const reviewSubmission = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => ReviewSubmissionSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -443,7 +443,7 @@ export const reviewSubmission = createServerFn({ method: "POST" })
 
 /** Upvote tallies for the idea board: total votes per idea + which ones the caller voted for. */
 export const listIdeaVotes = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.from("idea_votes").select("idea_id, user_id");
     if (error) throw new Error(error.message);
@@ -459,7 +459,7 @@ export const listIdeaVotes = createServerFn({ method: "GET" })
 const ToggleIdeaVoteSchema = z.object({ idea_id: z.string().uuid() });
 
 export const toggleIdeaVote = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => ToggleIdeaVoteSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
@@ -503,7 +503,7 @@ export type PartnerType = (typeof PARTNER_TYPES)[number];
 
 /** Every partner, newest first. */
 export const listPartners = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("partners")
@@ -521,7 +521,7 @@ const UpdatePartnerSchema = z.object({
 });
 
 export const updatePartner = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => UpdatePartnerSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -539,7 +539,7 @@ export const updatePartner = createServerFn({ method: "POST" })
 const RemovePartnerSchema = z.object({ id: z.string().uuid() });
 
 export const removePartner = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => RemovePartnerSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("partners").delete().eq("id", data.id);
@@ -559,7 +559,7 @@ const PromoteSubmissionSchema = z.object({ id: z.string().uuid() });
  * reviewer_notes carries a `[promoted:<idea id>]` marker, and a second call
  * returns that same id instead of creating a duplicate idea. */
 export const promoteSubmission = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => PromoteSubmissionSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
@@ -618,7 +618,7 @@ export const promoteSubmission = createServerFn({ method: "POST" })
 const IdeaIdSchema = z.object({ idea_id: z.string().uuid() });
 
 export const listIdeaComments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => IdeaIdSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: rows, error } = await context.supabase
@@ -631,7 +631,7 @@ export const listIdeaComments = createServerFn({ method: "GET" })
   });
 
 export const listIdeaCommentCounts = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.from("idea_comments").select("idea_id");
     if (error) throw new Error(error.message);
@@ -647,7 +647,7 @@ const AddCommentSchema = z.object({
 });
 
 export const addIdeaComment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => AddCommentSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("idea_comments").insert({
@@ -661,7 +661,7 @@ export const addIdeaComment = createServerFn({ method: "POST" })
   });
 
 export const deleteIdeaComment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("innovation-lab")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("idea_comments").delete().eq("id", data.id);

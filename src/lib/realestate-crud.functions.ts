@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireProduct } from "@/lib/require-product";
 import {
   LEAD_STAGES,
   PROPERTY_STATUSES,
@@ -39,7 +39,7 @@ const ListPropertiesPagedSchema = z.object({
 });
 
 export const listPropertiesPaged = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => ListPropertiesPagedSchema.parse(i ?? {}))
   .handler(async ({ context, data }) => {
     const from = (data.page - 1) * data.pageSize;
@@ -103,7 +103,7 @@ const FullUpdatePropertySchema = z.object({
 });
 
 export const updatePropertyFull = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => FullUpdatePropertySchema.parse(i))
   .handler(async ({ context, data }) => {
     const { id, ...rest } = data;
@@ -122,7 +122,7 @@ export const updatePropertyFull = createServerFn({ method: "POST" })
   });
 
 export const deleteProperty = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("properties").delete().eq("id", data.id);
@@ -143,7 +143,7 @@ const ListUnitsPagedSchema = z.object({
 });
 
 export const listUnitsPaged = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => ListUnitsPagedSchema.parse(i ?? {}))
   .handler(async ({ context, data }) => {
     const from = (data.page - 1) * data.pageSize;
@@ -206,7 +206,7 @@ const UpdateUnitSchema = z.object({
 });
 
 export const updateUnit = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UpdateUnitSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { id, ...rest } = data;
@@ -240,7 +240,7 @@ const ListTenantsPagedSchema = z.object({
  * unbounded.
  */
 export const listTenantsPaged = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => ListTenantsPagedSchema.parse(i ?? {}))
   .handler(async ({ context, data }) => {
     const from = (data.page - 1) * data.pageSize;
@@ -283,7 +283,7 @@ export const listTenantsPaged = createServerFn({ method: "GET" })
   });
 
 export const getTenantDetail = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { data: tenant, error } = await context.supabase
@@ -328,7 +328,7 @@ const UpdateTenantSchema = z.object({
 });
 
 export const updateTenant = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UpdateTenantSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -360,7 +360,7 @@ const ListLeadsPagedSchema = z.object({
 });
 
 export const listLeadsPaged = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => ListLeadsPagedSchema.parse(i ?? {}))
   .handler(async ({ context, data }) => {
     const from = (data.page - 1) * data.pageSize;
@@ -386,7 +386,7 @@ export const listLeadsPaged = createServerFn({ method: "GET" })
   });
 
 export const getLeadDetail = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { data: lead, error } = await context.supabase
@@ -422,7 +422,7 @@ const UpdateLeadSchema = z.object({
 });
 
 export const updateLead = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UpdateLeadSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -453,7 +453,7 @@ export const updateLead = createServerFn({ method: "POST" })
  * nowhere to look at a single portfolio.
  */
 export const getInvestorDetail = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     const { data: investor, error } = await context.supabase
@@ -479,7 +479,7 @@ const UpdateInvestorSchema = z.object({
 });
 
 export const updateInvestor = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => UpdateInvestorSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { id, ...rest } = data;

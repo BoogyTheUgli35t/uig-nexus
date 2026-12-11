@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireProduct } from "@/lib/require-product";
 
 export const PROJECT_STATUSES = ["discovery", "building", "review", "live", "paused"] as const;
 export const TASK_STATUSES = ["todo", "in_progress", "done"] as const;
@@ -12,7 +12,7 @@ export const ACTION_TYPES = ["notify", "create_task", "send_webhook", "update_st
 
 /** Overview: projects, tasks, integrations + KPIs for the UIG Technology workspace. */
 export const getTechWorkspace = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .handler(async ({ context }) => {
     const { supabase } = context;
     const [{ data: projects }, { data: tasks }, { data: integrations }, { data: invoices }] =
@@ -75,7 +75,7 @@ const ListProjectsSchema = z.object({
 });
 
 export const listTechProjects = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => ListProjectsSchema.parse(i ?? {}))
   .handler(async ({ context, data }) => {
     let query = context.supabase
@@ -96,7 +96,7 @@ export const listTechProjects = createServerFn({ method: "GET" })
 const ProjectIdSchema = z.object({ id: z.string().uuid() });
 
 export const getTechProjectDetail = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => ProjectIdSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { supabase } = context;
@@ -155,7 +155,7 @@ const CreateProjectSchema = z.object({
 });
 
 export const createTechProject = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => CreateProjectSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: row, error } = await context.supabase
@@ -183,7 +183,7 @@ const UpdateProjectStatusSchema = z.object({
 });
 
 export const updateTechProjectStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => UpdateProjectStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const progress =
@@ -215,7 +215,7 @@ const AddTaskSchema = z.object({
 });
 
 export const addTechTask = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => AddTaskSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("tech_tasks").insert({
@@ -236,7 +236,7 @@ const ToggleTaskSchema = z.object({
 });
 
 export const updateTechTaskStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => ToggleTaskSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -258,7 +258,7 @@ const AddDeploymentSchema = z.object({
 });
 
 export const addDeployment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => AddDeploymentSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("deployments").insert({
@@ -280,7 +280,7 @@ export const addDeployment = createServerFn({ method: "POST" })
  * there was no way to see release activity across the division, which is what
  * the public Technology page means by "real-time deployment monitoring". */
 export const listDeployments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("deployments")
@@ -301,7 +301,7 @@ const AddInvoiceSchema = z.object({
 });
 
 export const addInvoice = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => AddInvoiceSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("project_invoices").insert({
@@ -321,7 +321,7 @@ const UpdateInvoiceStatusSchema = z.object({
 });
 
 export const updateInvoiceStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => UpdateInvoiceStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -338,7 +338,7 @@ export const updateInvoiceStatus = createServerFn({ method: "POST" })
 // =============== Automation rules (execution is simulated) ===============
 
 export const listAutomationRules = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("automation_rules")
@@ -356,7 +356,7 @@ const CreateRuleSchema = z.object({
 });
 
 export const createAutomationRule = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => CreateRuleSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("automation_rules").insert({
@@ -373,7 +373,7 @@ export const createAutomationRule = createServerFn({ method: "POST" })
 const ToggleRuleSchema = z.object({ id: z.string().uuid(), enabled: z.boolean() });
 
 export const toggleAutomationRule = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => ToggleRuleSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -393,7 +393,7 @@ export const toggleAutomationRule = createServerFn({ method: "POST" })
 const RunRuleSchema = z.object({ id: z.string().uuid() });
 
 export const runAutomationRuleNow = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => RunRuleSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: rule, error: fetchErr } = await context.supabase
@@ -424,7 +424,7 @@ export const runAutomationRuleNow = createServerFn({ method: "POST" })
 // =============== Client aggregated view (read-only) ===============
 
 export const getClientProjects = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => z.object({ client_name: z.string().trim().min(1) }).parse(i))
   .handler(async ({ context, data }) => {
     const [{ data: projects }] = await Promise.all([
@@ -468,7 +468,7 @@ export const STATUS_INCIDENT_STATUSES = [
 export const STATUS_INCIDENT_SEVERITIES = ["minor", "major", "critical"] as const;
 
 export const listStatusComponents = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("status_components")
@@ -484,7 +484,7 @@ const UpdateComponentStatusSchema = z.object({
 });
 
 export const updateComponentStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => UpdateComponentStatusSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -496,7 +496,7 @@ export const updateComponentStatus = createServerFn({ method: "POST" })
   });
 
 export const listStatusIncidents = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("status_incidents")
@@ -515,7 +515,7 @@ const CreateIncidentSchema = z.object({
 });
 
 export const createIncident = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => CreateIncidentSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("status_incidents").insert({
@@ -535,7 +535,7 @@ const UpdateIncidentSchema = z.object({
 });
 
 export const updateIncidentStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("technology")])
   .inputValidator((i: unknown) => UpdateIncidentSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
