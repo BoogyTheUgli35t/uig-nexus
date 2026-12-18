@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { installGlobalErrorReporting } from "@/lib/report-error";
 import { Toaster } from "@/components/ui/sonner";
 import { BackendBanner } from "@/components/site/BackendBanner";
+import { ExperienceProvider } from "@/components/site/ExperienceProvider";
 
 import appCss from "../styles.css?url";
 
@@ -99,7 +100,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <QueryClientProvider client={queryClient}>
-          {children}
+          <ExperienceProvider>{children}</ExperienceProvider>
           <Toaster />
         </QueryClientProvider>
         <Scripts />

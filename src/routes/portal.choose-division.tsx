@@ -110,19 +110,16 @@ function ChooseDivisionPage() {
         headers,
       });
       setDone(true);
-      toast.success("Workspaces created! Welcome to UIG.");
+      toast.success("Your interests are saved. Choose a subscription to open your workspace.");
+      navigate({ to: "/portal/products" });
     } catch (err) {
-      // Access rows may still have been written; surface the error but let the
-      // user continue to their dashboard rather than getting stuck here.
       toast.error(
         err instanceof Error
           ? err.message
-          : "We couldn't finish setup, taking you to your dashboard.",
+          : "We couldn't save your selection. Please retry.",
       );
     } finally {
       setLoading(false);
-      // Always advance — routing must never depend on a background call succeeding.
-      setTimeout(() => navigate({ to: "/portal/dashboard" }), 600);
     }
   };
 

@@ -95,7 +95,8 @@ export function RecordDocuments({
       } = await supabase.auth.getUser();
       if (!user) throw new Error("Not signed in");
       const safeName = file.name.replace(/[^\w.-]+/g, "_");
-      const path = `${user.id}/${recordTable}/${recordId}/${Date.now()}-${safeName}`;
+      const product = division ?? (recordTable === "shipments" ? "logistics" : recordTable === "fields" ? "agritech" : recordTable === "projects" ? "technology" : "real-estate");
+      const path = `${user.id}/${product}/${recordTable}/${recordId}/${Date.now()}-${safeName}`;
       const { error: upErr } = await supabase.storage.from("document-library").upload(path, file);
       if (upErr) throw upErr;
       await attachRecordDocument({
@@ -103,7 +104,7 @@ export function RecordDocuments({
         data: {
           record_table: recordTable,
           record_id: recordId,
-          division: division ?? null,
+          division: product,
           title: docTitle.trim(),
           file_path: path,
           file_type: file.type,

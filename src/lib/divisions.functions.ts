@@ -33,7 +33,12 @@ export const getMyWorkspace = createServerFn({ method: "GET" })
     // Division admins always reach their own workspace, even without a
     // user_divisions row (appointment implies access).
     const granted = (userDivisions ?? []).map((d) => d.division_slug);
-    const slugs = isAdmin ? [...DIVISION_SLUGS] : Array.from(new Set([...granted, ...adminOf]));
+    const checks = await Promise.all(DIVISION_SLUGS.map(async (slug) => {
+      const { data, error } = await supabase.rpc("can_use_product", { _slug: slug });
+      if (error) throw new Error("Could not verify paid workspace access.");
+      return data === true ? slug : null;
+    }));
+    const slugs = checks.filter((slug): slug is (typeof DIVISION_SLUGS)[number] => slug !== null);
     return {
       userId,
       roles: roleList,

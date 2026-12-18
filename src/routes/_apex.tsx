@@ -6,7 +6,11 @@ import {
   Link,
   useNavigate,
   useRouter,
+  useRouterState,
 } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getProductAccess } from "@/lib/product-access.functions";
+import { ProductSelection } from "@/components/portal/ProductSelection";
 import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard,
@@ -60,8 +64,8 @@ const ACCESS_DENIED_MSG =
   "Your account does not yet have access to the Apex Portal. Request access below and a UIG administrator will review it.";
 
 export const Route = createFileRoute("/_apex")({
+  ssr: false,
   beforeLoad: async () => {
-    if (typeof window === "undefined") return { roles: [] as AppRole[] };
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) {
       logPortalEvent({ data: { event_type: "session_expired" } }).catch(() => {});
@@ -78,9 +82,10 @@ export const Route = createFileRoute("/_apex")({
     if (error) {
       throw new Error("Could not verify your portal access. Please try again.");
     }
-    const userRoles = (roles ?? [])
+    const assignedRoles = (roles ?? [])
       .map((r) => r.role as AppRole)
       .filter((r) => ALLOWED_ROLES.includes(r));
+    const userRoles: AppRole[] = assignedRoles.length ? assignedRoles : ["client"];
     if (userRoles.length === 0) {
       logPortalEvent({
         data: {
@@ -386,6 +391,12 @@ const NAV_ITEMS: NavItem[] = [
 
 function PortalShell() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const access = useQuery({ queryKey: ["product-access"], queryFn: async () => getProductAccess({ headers: await authHeaders() }), staleTime: 0, refetchInterval: 30000 });
+  const divisionInPath = pathname.match(/^\/portal\/divisions\/([^/]+)/)?.[1];
+  const requiredProduct = divisionInPath ?? (pathname === "/portal/my-tenancy" || pathname === "/portal/my-investments" ? "real-estate" : pathname === "/portal/my-farm" ? "agritech" : pathname.startsWith("/portal/driver") ? "logistics" : null);
+  const accountOnly = ["/portal/products", "/portal/billing", "/portal/settings"].includes(pathname);
   const {
     roles,
     email: ctxEmail,
@@ -448,27 +459,30 @@ function PortalShell() {
   );
 
   async function handleSignOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
     if (userId)
       await logPortalEvent({
         data: { event_type: "sign_out", user_id: userId, email: ctxEmail ?? null },
       }).catch(() => {});
     await supabase.auth.signOut();
-    navigate({ to: "/portal/login" });
+    navigate({ to: "/portal/login", replace: true });
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="nexus-portal min-h-screen flex">
       <aside className="hidden lg:flex w-64 flex-col border-r border-border bg-surface/60 p-4">
         <div className="px-2 py-2">
           <Logo />
         </div>
         <div className="mt-2 px-2 text-xs uppercase tracking-wider text-muted-foreground">
-          Apex Portal
+          Nexus Workspace
         </div>
         <div className="mt-4 px-2">
           <GlobalSearch />
         </div>
         <nav className="mt-6 flex-1 space-y-1">
+          <Link to="/portal/products" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-gold"><CreditCard className="h-4 w-4" /> Products & subscriptions</Link>
           {visibleNav.map((n) => (
             <Link
               key={n.to}
@@ -534,6 +548,7 @@ function PortalShell() {
           </div>
         </header>
         <div className="lg:hidden border-b border-border bg-surface/40 px-4 py-2 flex gap-1 overflow-x-auto">
+          <Link to="/portal/products" className="px-3 py-1.5 text-sm text-gold whitespace-nowrap">Products</Link>
           {visibleNav.map((n) => (
             <Link
               key={n.to}
@@ -556,8 +571,8 @@ function PortalShell() {
           ))}
         </div>
 
-        <main className="flex-1 p-6 sm:p-8 overflow-x-hidden">
-          <Outlet />
+        <main className="nexus-workspace flex-1 p-5 sm:p-8 overflow-x-hidden">
+          {accountOnly ? <Outlet /> : access.isLoading ? <p role="status">Verifying product access…</p> : access.error ? <div role="alert"><p>Could not verify your product access.</p><Button onClick={() => access.refetch()} variant="outline">Retry</Button></div> : requiredProduct ? access.data?.allowedSlugs.some((slug) => slug === requiredProduct) ? <Outlet /> : <ProductSelection /> : access.data?.allowedSlugs.length ? <Outlet /> : <ProductSelection />}
         </main>
       </div>
     </div>
