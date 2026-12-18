@@ -5,8 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Manrope", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -251,4 +252,239 @@
   }
 }
 
-/* Web fonts (Inter + Space Grotesk) are loaded via <link> in src/routes/__root.tsx. */
+/* ============================================================================
+   UIG Nexus Living Experience & Unified Portal Primitives
+   ============================================================================ */
+
+.nexus-hero {
+  position: relative;
+  min-height: min(86vh, 840px);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+.nexus-hero-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  opacity: 0.54;
+}
+
+.nexus-hero-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      oklch(0.13 0.01 260 / 0.94) 0%,
+      oklch(0.14 0.01 260 / 0.72) 55%,
+      oklch(0.14 0.01 260 / 0.42) 100%
+    ),
+    linear-gradient(
+      180deg,
+      oklch(0.14 0.01 260 / 0.4) 0%,
+      oklch(0.14 0.01 260 / 0.25) 45%,
+      var(--background) 100%
+    );
+}
+
+.nexus-hero-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding-top: 6rem;
+  padding-bottom: 3.5rem;
+}
+
+.nexus-concept-label {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 1rem;
+  z-index: 2;
+  font-size: 0.6875rem;
+  color: oklch(0.8 0.01 260 / 0.65);
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .nexus-concept-label {
+    display: none;
+  }
+}
+
+.nexus-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.nexus-line {
+  display: inline-block;
+  width: 1.75rem;
+  height: 1px;
+  background-color: var(--gold);
+}
+
+.nexus-button {
+  background-color: var(--gold);
+  color: var(--gold-foreground);
+  box-shadow: var(--shadow-gold);
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nexus-button:hover {
+  background-color: oklch(0.86 0.13 85);
+}
+
+.nexus-section {
+  padding-top: 5rem;
+  padding-bottom: 5rem;
+}
+
+@media (min-width: 640px) {
+  .nexus-section {
+    padding-top: 6.5rem;
+    padding-bottom: 6.5rem;
+  }
+}
+
+.nexus-final {
+  padding-top: 4rem;
+  padding-bottom: 5rem;
+}
+
+.nexus-scene-panel {
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(ellipse at 50% 45%, oklch(0.82 0.13 85 / 0.08), transparent 62%), var(--surface);
+  overflow: hidden;
+}
+
+.nexus-sector-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background-color: var(--background);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nexus-sector-tab:hover {
+  border-color: oklch(1 0 0 / 16%);
+  color: var(--foreground);
+}
+
+.nexus-sector-tab.is-selected {
+  border-color: color-mix(in oklab, var(--acc, var(--gold)) 50%, transparent);
+  background-color: color-mix(in oklab, var(--acc, var(--gold)) 10%, var(--surface));
+  color: var(--foreground);
+}
+
+.nexus-deck {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in oklab, var(--acc, var(--gold)) 28%, var(--border));
+  background-color: var(--surface);
+  min-height: 420px;
+}
+
+.nexus-deck-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.45;
+}
+
+.nexus-deck-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      oklch(0.15 0.012 260 / 0.96) 0%,
+      oklch(0.15 0.012 260 / 0.82) 55%,
+      oklch(0.15 0.012 260 / 0.35) 100%
+    ),
+    linear-gradient(180deg, transparent 40%, oklch(0.14 0.01 260 / 0.8) 100%);
+}
+
+.nexus-simulator {
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  padding: 1.75rem;
+}
+
+.nexus-page-heading {
+  padding-bottom: 0.5rem;
+}
+
+.nexus-product {
+  display: flex;
+  flex-direction: column;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  padding: 1.5rem;
+  transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nexus-product:hover {
+  border-color: color-mix(in oklab, var(--acc, var(--gold)) 42%, var(--border));
+}
+
+.nexus-portal {
+  background-color: var(--background);
+}
+
+.nexus-workspace {
+  background-image: radial-gradient(
+    ellipse 60% 35% at 50% 0%,
+    oklch(0.82 0.13 85 / 0.04),
+    transparent 70%
+  );
+}
+
+/* Reduced-motion preference compliance (device + user profile setting) */
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Web fonts (Plus Jakarta Sans + Manrope + JetBrains Mono) are loaded in src/routes/__root.tsx. */

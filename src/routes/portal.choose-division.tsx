@@ -1,11 +1,13 @@
-import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { chooseDivisions } from "@/lib/onboarding.functions";
 import { submitAccessRequest } from "@/lib/portal.functions";
 import { authHeaders } from "@/lib/auth-headers";
 import { DIVISIONS } from "@/lib/divisions";
+import { NEXUS_MEDIA } from "@/lib/nexus-media";
+import { PRODUCT_CATALOG } from "@/lib/product-catalog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Logo } from "@/components/site/Logo";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 type Intent = "client" | "investor" | "farmer" | "driver" | "staff";
 
@@ -26,7 +29,7 @@ const INTENT_OPTIONS: { value: Intent; label: string; hint: string }[] = [
   {
     value: "client",
     label: "Company / Client",
-    hint: "Browse division workspaces and manage your projects.",
+    hint: "Subscribe to division workspaces and manage your operations.",
   },
   {
     value: "investor",
@@ -53,15 +56,17 @@ const INTENT_OPTIONS: { value: Intent; label: string; hint: string }[] = [
 export const Route = createFileRoute("/portal/choose-division")({
   head: () => ({
     meta: [
-      { title: "Choose your workspace — UIG" },
-      { name: "description", content: "Select which UIG division workspaces you want access to." },
+      { title: "Choose your workspace — UIG Nexus" },
+      {
+        name: "description",
+        content: "Select which UIG Nexus division workspaces fit your goals.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
     const { data: sessionData } = await supabase.auth.getSession();
-    // If user is not signed in, send them back to signup
     if (!sessionData.session) throw redirect({ to: "/portal/signup" });
   },
   component: ChooseDivisionPage,
@@ -78,6 +83,8 @@ function ChooseDivisionPage() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [requestSubmitted, setRequestSubmitted] = useState(false);
+
+  const priceBySlug = new Map<string, number>(PRODUCT_CATALOG.map((p) => [p.slug, p.monthly]));
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -114,9 +121,7 @@ function ChooseDivisionPage() {
       navigate({ to: "/portal/products" });
     } catch (err) {
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "We couldn't save your selection. Please retry.",
+        err instanceof Error ? err.message : "We couldn't save your selection. Please retry.",
       );
     } finally {
       setLoading(false);
@@ -147,21 +152,21 @@ function ChooseDivisionPage() {
 
   if (done) {
     return (
-      <div className="min-h-dvh flex items-center justify-center p-6">
-        <main className="text-center">
+      <div className="min-h-dvh flex items-center justify-center p-6 bg-background">
+        <main className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 text-center">
           <div className="mx-auto h-12 w-12 rounded-full bg-gold/10 text-gold flex items-center justify-center">
             <Check className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h1 className="mt-6 text-2xl font-bold">Workspaces created!</h1>
+          <h1 className="mt-6 font-display text-2xl font-semibold">Interests saved</h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            Your selected UIG division workspaces are now ready.
+            Continue to UIG Nexus products to activate your division subscriptions.
           </p>
           <div className="mt-6 flex items-center justify-center gap-3">
             <Button
-              onClick={() => navigate({ to: "/portal/dashboard" })}
+              onClick={() => navigate({ to: "/portal/products" })}
               className="bg-gold text-gold-foreground hover:bg-gold/90"
             >
-              Go to dashboard
+              Choose subscriptions <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
         </main>
@@ -171,23 +176,22 @@ function ChooseDivisionPage() {
 
   if (requestSubmitted) {
     return (
-      <div className="min-h-dvh flex items-center justify-center p-6">
-        <main className="text-center max-w-md">
+      <div className="min-h-dvh flex items-center justify-center p-6 bg-background">
+        <main className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 text-center">
           <div className="mx-auto h-12 w-12 rounded-full bg-gold/10 text-gold flex items-center justify-center">
             <Check className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h1 className="mt-6 text-2xl font-bold">Request submitted</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
+          <h1 className="mt-6 font-display text-2xl font-semibold">Request submitted</h1>
+          <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
             Your request for {INTENT_OPTIONS.find((o) => o.value === intent)?.label} access has been
-            sent to a UIG administrator for review. In the meantime you can explore your workspace
-            with standard client access.
+            sent to a UIG administrator for review.
           </p>
           <div className="mt-6 flex items-center justify-center gap-3">
             <Button
               onClick={() => navigate({ to: "/portal/dashboard" })}
               className="bg-gold text-gold-foreground hover:bg-gold/90"
             >
-              Go to dashboard
+              Go to Nexus
             </Button>
           </div>
         </main>
@@ -196,33 +200,41 @@ function ChooseDivisionPage() {
   }
 
   return (
-    <div className="min-h-dvh flex items-center justify-center p-6">
-      <main className="w-full max-w-2xl">
+    <div className="min-h-dvh flex items-center justify-center px-5 py-12 bg-background">
+      <main className="w-full max-w-4xl">
         <Logo />
-        <h1 className="mt-8 text-3xl font-bold">Set up your workspace</h1>
+        <p className="mt-8 text-xs font-medium uppercase tracking-[0.18em] text-gold">
+          Workspace onboarding
+        </p>
+        <h1 className="mt-2 font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+          Configure your UIG Nexus
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Hello {email || "there"}! Tell us how you'll be using UIG Apex so we can get you to the
-          right place.
+          Signed in as <span className="text-foreground">{email || "member"}</span>. Tell us how
+          you&rsquo;ll operate so we can tailor your workspace setup.
         </p>
 
-        <div className="mt-6 space-y-2">
-          <Label>How will you use UIG Apex?</Label>
+        <div className="mt-8 space-y-2.5">
+          <Label className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+            Account type
+          </Label>
           <RadioGroup
             value={intent}
             onValueChange={(v) => setIntent(v as Intent)}
-            className="grid gap-3 sm:grid-cols-2"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
           >
             {INTENT_OPTIONS.map((opt) => (
               <label
                 key={opt.value}
-                className={`flex items-start gap-3 rounded-lg border border-border bg-surface p-4 cursor-pointer hover:bg-surface-elevated transition-colors ${
-                  intent === opt.value ? "border-gold bg-gold/5" : ""
-                }`}
+                className={cn(
+                  "flex items-start gap-3 rounded-xl border bg-surface p-4 cursor-pointer transition-colors hover:bg-surface-elevated",
+                  intent === opt.value ? "border-gold/60 bg-gold/5" : "border-border",
+                )}
               >
                 <RadioGroupItem value={opt.value} id={`intent-${opt.value}`} className="mt-0.5" />
                 <div>
                   <div className="text-sm font-medium">{opt.label}</div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{opt.hint}</p>
+                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">{opt.hint}</p>
                 </div>
               </label>
             ))}
@@ -231,45 +243,86 @@ function ChooseDivisionPage() {
 
         {intent === "client" ? (
           <>
-            <p className="mt-8 text-sm text-muted-foreground">
-              Select which UIG division workspaces you want access to. You can choose one or more —
-              each gives you access to its full dashboard, tools, and data.
-            </p>
+            <div className="mt-9 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-semibold">Select your target divisions</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Choose one or more divisions. Next, you&rsquo;ll activate subscriptions for the
+                  workspaces you want to open.
+                </p>
+              </div>
+              <span className="text-xs text-gold tabular-nums">
+                {selectedDivisions.length} of {DIVISIONS.length} selected
+              </span>
+            </div>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {DIVISIONS.map((division) => (
-                <label
-                  key={division.slug}
-                  className={`group relative flex flex-col items-center rounded-xl border border-border bg-surface p-6 cursor-pointer hover:bg-surface-elevated transition-colors focus-within:ring-2 focus-within:ring-gold ${
-                    selectedDivisions.includes(division.slug) ? "border-gold bg-gold/5" : ""
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={selectedDivisions.includes(division.slug)}
-                    onChange={() => handleDivisionToggle(division.slug)}
-                  />
-                  <div className="mt-4 flex h-36 w-48 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
-                    <img
-                      src={division.hero}
-                      alt={`${division.name}`}
-                      loading="lazy"
-                      className="object-cover h-full w-full"
+              {DIVISIONS.map((division) => {
+                const selected = selectedDivisions.includes(division.slug);
+                const monthly = priceBySlug.get(division.slug);
+                return (
+                  <label
+                    key={division.slug}
+                    className={cn(
+                      division.accentClass,
+                      "group relative overflow-hidden rounded-xl border bg-surface cursor-pointer transition focus-within:ring-2 focus-within:ring-gold",
+                      selected
+                        ? "border-gold/70 bg-surface-elevated"
+                        : "border-border hover:border-border/80 hover:bg-surface-elevated/60",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={selected}
+                      onChange={() => handleDivisionToggle(division.slug)}
                     />
-                  </div>
-                  <div className="mt-4 text-center">
-                    <h2 className="font-medium">{division.name}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">{division.short}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{division.tagline}</p>
-                  </div>
-                </label>
-              ))}
+                    <div className="relative h-28 overflow-hidden bg-background">
+                      <img
+                        src={NEXUS_MEDIA[division.slug]}
+                        alt={division.name}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover opacity-75 transition duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/35 to-transparent" />
+                      <div
+                        className={cn(
+                          "absolute top-3 right-3 flex h-6 w-6 items-center justify-center rounded-full border transition",
+                          selected
+                            ? "border-gold bg-gold text-gold-foreground"
+                            : "border-border/80 bg-background/70 text-transparent",
+                        )}
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </div>
+                    </div>
+                    <div className="p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <division.icon className="h-4 w-4 acc-text shrink-0" />
+                          <span className="truncate font-display text-sm font-semibold">
+                            {division.short}
+                          </span>
+                        </div>
+                        {monthly !== undefined && (
+                          <span className="text-xs font-medium text-gold tabular-nums shrink-0">
+                            ${monthly}/mo
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1.5 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                        {division.tagline}
+                      </p>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
 
             {selectedDivisions.length > 1 && (
-              <div className="mt-6 space-y-2">
-                <Label htmlFor="primary-workspace">Primary Workspace</Label>
+              <div className="mt-6 max-w-sm space-y-2">
+                <Label htmlFor="primary-workspace">Primary workspace</Label>
                 <Select value={primaryDivision} onValueChange={setPrimaryDivision}>
                   <SelectTrigger id="primary-workspace">
                     <SelectValue placeholder="Select your primary workspace" />
@@ -288,66 +341,69 @@ function ChooseDivisionPage() {
               </div>
             )}
 
-            <div className="mt-6 flex justify-between">
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
               <Button
                 variant="outline"
-                onClick={() => navigate({ to: "/portal/signup" })}
+                onClick={() => navigate({ to: "/portal/products" })}
                 disabled={loading}
               >
-                Back to account setup
+                Skip to subscriptions
               </Button>
               <Button
                 onClick={onSubmit}
                 disabled={loading || selectedDivisions.length === 0}
-                className="bg-gold text-gold-foreground hover:bg-gold/90"
+                className="bg-gold text-gold-foreground hover:bg-gold/90 whitespace-nowrap"
               >
-                {loading ? "Saving…" : "Create my workspaces"}
+                {loading ? "Saving…" : "Continue to subscriptions"}
+                {!loading && <ArrowRight className="ml-2 h-4 w-4" />}
               </Button>
             </div>
           </>
         ) : (
-          <div className="mt-8 rounded-lg border border-border bg-surface p-6 space-y-4 text-left">
+          <div className="mt-8 rounded-xl border border-border bg-surface p-6 space-y-4 text-left">
             <div>
-              <h2 className="text-base font-semibold">
+              <h2 className="font-display text-base font-semibold">
                 Request {INTENT_OPTIONS.find((o) => o.value === intent)?.label} access
               </h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                A UIG administrator will review and approve your request. You'll keep standard
-                client access to browse divisions in the meantime.
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                A UIG administrator will review and approve your role assignment. You can browse
+                workspaces in the meantime.
               </p>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="req-name">Full name</Label>
-              <input
-                id="req-name"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
-              />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="req-name">Full name</Label>
+                <input
+                  id="req-name"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="req-email">Email</Label>
+                <input
+                  id="req-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+                />
+              </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="req-email">Email</Label>
-              <input
-                id="req-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="req-reason">Tell us more (optional)</Label>
+              <Label htmlFor="req-reason">Context (optional)</Label>
               <Textarea
                 id="req-reason"
                 rows={3}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g. properties you've invested in, farm/cooperative name, fleet size…"
+                placeholder="e.g. properties you've invested in, cooperative name, fleet size…"
               />
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between pt-2">
               <Button variant="outline" onClick={() => setIntent("client")} disabled={loading}>
                 Back
               </Button>
@@ -362,9 +418,9 @@ function ChooseDivisionPage() {
           </div>
         )}
 
-        <p className="mt-6 text-center text-xs text-muted-foreground">
+        <p className="mt-8 text-center text-xs text-muted-foreground">
           <Link to="/" className="hover:text-foreground">
-            ← Back to UIG
+            ← Back to UIG Nexus
           </Link>
         </p>
       </main>

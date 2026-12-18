@@ -99,7 +99,7 @@ export function Footer() {
             </li>
             <li>
               <Link to="/portal" className="hover:text-gold transition">
-                Apex Portal
+                UIG Nexus Portal
               </Link>
             </li>
             <li>

@@ -104,7 +104,10 @@ export const Route = createFileRoute("/_apex")({
   notFoundComponent: PortalNotFound,
 });
 
-function PortalErrorBoundary({ error: rawError, reset }: import("@tanstack/react-router").ErrorComponentProps) {
+function PortalErrorBoundary({
+  error: rawError,
+  reset,
+}: import("@tanstack/react-router").ErrorComponentProps) {
   const error = rawError instanceof Error ? rawError : new Error(String(rawError));
   const router = useRouter();
   const navigate = useNavigate();
@@ -393,10 +396,25 @@ function PortalShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const access = useQuery({ queryKey: ["product-access"], queryFn: async () => getProductAccess({ headers: await authHeaders() }), staleTime: 0, refetchInterval: 30000 });
+  const access = useQuery({
+    queryKey: ["product-access"],
+    queryFn: async () => getProductAccess({ headers: await authHeaders() }),
+    staleTime: 0,
+    refetchInterval: 30000,
+  });
   const divisionInPath = pathname.match(/^\/portal\/divisions\/([^/]+)/)?.[1];
-  const requiredProduct = divisionInPath ?? (pathname === "/portal/my-tenancy" || pathname === "/portal/my-investments" ? "real-estate" : pathname === "/portal/my-farm" ? "agritech" : pathname.startsWith("/portal/driver") ? "logistics" : null);
-  const accountOnly = ["/portal/products", "/portal/billing", "/portal/settings"].includes(pathname);
+  const requiredProduct =
+    divisionInPath ??
+    (pathname === "/portal/my-tenancy" || pathname === "/portal/my-investments"
+      ? "real-estate"
+      : pathname === "/portal/my-farm"
+        ? "agritech"
+        : pathname.startsWith("/portal/driver")
+          ? "logistics"
+          : null);
+  const accountOnly = ["/portal/products", "/portal/billing", "/portal/settings"].includes(
+    pathname,
+  );
   const {
     roles,
     email: ctxEmail,
@@ -469,73 +487,139 @@ function PortalShell() {
     navigate({ to: "/portal/login", replace: true });
   }
 
+  const routeLabel = useMemo(() => {
+    if (divisionInPath) {
+      const div = DIVISIONS.find((d) => d.slug === divisionInPath);
+      return div ? div.name : "Division Workspace";
+    }
+    if (pathname === "/portal/products") return "Products & Subscriptions";
+    if (pathname === "/portal/billing") return "Billing & Invoices";
+    if (pathname === "/portal/settings") return "Profile & Preferences";
+    const match = NAV_ITEMS.find((n) => pathname.startsWith(n.to));
+    return match?.label ?? "UIG Nexus";
+  }, [divisionInPath, pathname]);
+
+  const activeProductCount = access.data?.allowedSlugs.length ?? 0;
+
   return (
     <div className="nexus-portal min-h-screen flex">
-      <aside className="hidden lg:flex w-64 flex-col border-r border-border bg-surface/60 p-4">
-        <div className="px-2 py-2">
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-border bg-surface/65 backdrop-blur-sm p-4">
+        <div className="px-2 py-2 flex items-center justify-between">
           <Logo />
         </div>
-        <div className="mt-2 px-2 text-xs uppercase tracking-wider text-muted-foreground">
+        <div className="mt-1 px-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
           Nexus Workspace
         </div>
         <div className="mt-4 px-2">
           <GlobalSearch />
         </div>
-        <nav className="mt-6 flex-1 space-y-1">
-          <Link to="/portal/products" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-gold"><CreditCard className="h-4 w-4" /> Products & subscriptions</Link>
-          {visibleNav.map((n) => (
-            <Link
-              key={n.to}
-              to={n.to}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-surface-elevated hover:text-foreground transition"
-              activeProps={{ className: "bg-surface-elevated text-foreground" }}
-            >
-              <n.icon className="h-4 w-4" /> {n.label}
-              <ChevronRight className="ml-auto h-3.5 w-3.5 opacity-50" />
-            </Link>
-          ))}
+        <nav className="mt-5 flex-1 space-y-1 overflow-y-auto pr-1">
+          <Link
+            to="/portal/products"
+            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gold hover:bg-gold/10 transition"
+            activeProps={{ className: "bg-gold/15 text-gold" }}
+          >
+            <CreditCard className="h-4 w-4 shrink-0" />
+            <span className="truncate">Products &amp; plans</span>
+            <ChevronRight className="ml-auto h-3.5 w-3.5 opacity-60 shrink-0" />
+          </Link>
+          <div className="pt-2 space-y-0.5">
+            {visibleNav.map((n) => (
+              <Link
+                key={n.to}
+                to={n.to}
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-surface-elevated hover:text-foreground transition"
+                activeProps={{ className: "bg-surface-elevated text-foreground font-medium" }}
+              >
+                <n.icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{n.label}</span>
+                <ChevronRight className="ml-auto h-3.5 w-3.5 opacity-40 shrink-0" />
+              </Link>
+            ))}
+          </div>
           {myDivisions.length > 0 && (
             <div className="pt-4">
-              <div className="px-3 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+              <div className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 Divisions
               </div>
-              {myDivisions.map((d) => (
-                <Link
-                  key={d.slug}
-                  to={divisionPath(d.slug)}
-                  className={`${d.accentClass} flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-surface-elevated hover:text-foreground transition`}
-                  activeProps={{ className: "bg-surface-elevated text-foreground" }}
-                >
-                  <d.icon className="h-4 w-4 acc-text" /> {d.short}
-                  <ChevronRight className="ml-auto h-3.5 w-3.5 opacity-50" />
-                </Link>
-              ))}
+              <div className="space-y-0.5">
+                {myDivisions.map((d) => (
+                  <Link
+                    key={d.slug}
+                    to={divisionPath(d.slug)}
+                    className={`${d.accentClass} flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-surface-elevated hover:text-foreground transition`}
+                    activeProps={{ className: "bg-surface-elevated text-foreground font-medium" }}
+                  >
+                    <d.icon className="h-4 w-4 acc-text shrink-0" />
+                    <span className="truncate">{d.short}</span>
+                    <ChevronRight className="ml-auto h-3.5 w-3.5 opacity-40 shrink-0" />
+                  </Link>
+                ))}
+              </div>
             </div>
           )}
         </nav>
 
-        <div className="border-t border-border pt-4 mt-4">
-          <div className="px-2 flex items-center justify-between">
+        <div className="border-t border-border pt-4 mt-4 space-y-2">
+          <Link
+            to="/portal/settings"
+            className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-surface-elevated transition"
+          >
             <div className="min-w-0">
-              <div className="text-xs text-muted-foreground truncate">{email}</div>
-              <div className="mt-1 inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-gold">
+              <div className="text-xs font-medium text-foreground truncate">
+                {email || "Account"}
+              </div>
+              <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-gold">
                 <ShieldCheck className="h-3 w-3" /> {primaryRole}
               </div>
             </div>
-            <NotificationBell />
-          </div>
+            <Settings className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          </Link>
           <Button
             onClick={handleSignOut}
             variant="ghost"
             size="sm"
-            className="mt-2 w-full justify-start"
+            className="w-full justify-start text-muted-foreground hover:text-foreground"
           >
             <LogOut className="h-4 w-4 mr-2" /> Sign out
           </Button>
         </div>
       </aside>
+
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="lg:hidden border-b border-border bg-surface/80 backdrop-blur px-4 h-14 flex items-center justify-between gap-2">
+        {/* Desktop contextual bar */}
+        <header className="hidden lg:flex h-14 items-center justify-between gap-6 border-b border-border bg-background/75 backdrop-blur-md px-8">
+          <div className="flex items-center gap-2 text-sm min-w-0">
+            <Link
+              to="/portal/dashboard"
+              className="text-muted-foreground hover:text-foreground transition whitespace-nowrap shrink-0"
+            >
+              UIG Nexus
+            </Link>
+            <span className="text-muted-foreground/50" aria-hidden="true">
+              /
+            </span>
+            <span className="font-medium text-foreground truncate">{routeLabel}</span>
+          </div>
+          <div className="flex items-center gap-4 shrink-0">
+            <Link
+              to="/portal/products"
+              className="text-xs text-muted-foreground hover:text-gold transition whitespace-nowrap tabular-nums"
+            >
+              {activeProductCount} active {activeProductCount === 1 ? "workspace" : "workspaces"}
+            </Link>
+            <NotificationBell />
+            <Link
+              to="/portal/settings"
+              className="text-xs text-muted-foreground hover:text-foreground transition whitespace-nowrap"
+            >
+              Profile
+            </Link>
+          </div>
+        </header>
+
+        {/* Mobile header */}
+        <header className="lg:hidden border-b border-border bg-surface/85 backdrop-blur px-4 h-14 flex items-center justify-between gap-2">
           <Logo />
           <div className="flex-1 max-w-[180px]">
             <GlobalSearch />
@@ -547,13 +631,19 @@ function PortalShell() {
             </Button>
           </div>
         </header>
+
         <div className="lg:hidden border-b border-border bg-surface/40 px-4 py-2 flex gap-1 overflow-x-auto">
-          <Link to="/portal/products" className="px-3 py-1.5 text-sm text-gold whitespace-nowrap">Products</Link>
+          <Link
+            to="/portal/products"
+            className="px-3 py-1.5 rounded-md text-sm font-medium text-gold whitespace-nowrap shrink-0"
+          >
+            Products
+          </Link>
           {visibleNav.map((n) => (
             <Link
               key={n.to}
               to={n.to}
-              className="px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground whitespace-nowrap"
+              className="px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground whitespace-nowrap shrink-0"
               activeProps={{ className: "bg-surface-elevated text-foreground" }}
             >
               {n.label}
@@ -563,7 +653,7 @@ function PortalShell() {
             <Link
               key={d.slug}
               to={divisionPath(d.slug)}
-              className="px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground whitespace-nowrap"
+              className="px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground whitespace-nowrap shrink-0"
               activeProps={{ className: "bg-surface-elevated text-foreground" }}
             >
               {d.short}
@@ -572,7 +662,50 @@ function PortalShell() {
         </div>
 
         <main className="nexus-workspace flex-1 p-5 sm:p-8 overflow-x-hidden">
-          {accountOnly ? <Outlet /> : access.isLoading ? <p role="status">Verifying product access…</p> : access.error ? <div role="alert"><p>Could not verify your product access.</p><Button onClick={() => access.refetch()} variant="outline">Retry</Button></div> : requiredProduct ? access.data?.allowedSlugs.some((slug) => slug === requiredProduct) ? <Outlet /> : <ProductSelection /> : access.data?.allowedSlugs.length ? <Outlet /> : <ProductSelection />}
+          {accountOnly ? (
+            <Outlet />
+          ) : access.isLoading ? (
+            <div className="max-w-4xl space-y-4" role="status" aria-live="polite">
+              <div className="h-8 w-56 animate-pulse rounded-lg bg-surface-elevated" />
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="h-24 animate-pulse rounded-xl bg-surface" />
+                <div className="h-24 animate-pulse rounded-xl bg-surface" />
+                <div className="h-24 animate-pulse rounded-xl bg-surface" />
+              </div>
+              <p className="text-xs text-muted-foreground">Verifying workspace access…</p>
+            </div>
+          ) : access.error ? (
+            <div
+              role="alert"
+              className="max-w-lg rounded-xl border border-destructive/35 bg-destructive/5 p-6 space-y-3"
+            >
+              <p className="font-semibold text-foreground">
+                Could not verify your workspace access.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                This may be a temporary network issue. Your subscriptions and account settings
+                remain intact.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Button onClick={() => access.refetch()} variant="outline" size="sm">
+                  Retry verification
+                </Button>
+                <Button asChild variant="ghost" size="sm">
+                  <Link to="/portal/products">Open products &amp; plans</Link>
+                </Button>
+              </div>
+            </div>
+          ) : requiredProduct ? (
+            access.data?.allowedSlugs.some((slug) => slug === requiredProduct) ? (
+              <Outlet />
+            ) : (
+              <ProductSelection />
+            )
+          ) : access.data?.allowedSlugs.length ? (
+            <Outlet />
+          ) : (
+            <ProductSelection />
+          )}
         </main>
       </div>
     </div>

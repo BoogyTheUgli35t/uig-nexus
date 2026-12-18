@@ -8,18 +8,28 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
 import { brokeredPreviewStorage } from "./previewAuthStorage";
-import { FALLBACK_SUPABASE_URL, FALLBACK_SUPABASE_PUBLISHABLE_KEY } from "./public-config";
+import {
+  FALLBACK_SUPABASE_URL,
+  FALLBACK_SUPABASE_PUBLISHABLE_KEY,
+  isValidSupabaseUrl,
+  isValidSupabaseKey,
+} from "./public-config";
 
 function readEnv(): { url?: string; key?: string } {
   // import.meta.env is replaced at build time for the browser bundle;
   // process.env covers SSR / the worker runtime.
   const env = typeof process !== "undefined" ? (process.env ?? {}) : {};
+  const url = [import.meta.env.VITE_SUPABASE_URL, env.SUPABASE_URL, FALLBACK_SUPABASE_URL].find(
+    isValidSupabaseUrl,
+  );
+  const key = [
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    env.SUPABASE_PUBLISHABLE_KEY,
+    FALLBACK_SUPABASE_PUBLISHABLE_KEY,
+  ].find(isValidSupabaseKey);
   return {
-    url: import.meta.env.VITE_SUPABASE_URL || env.SUPABASE_URL || FALLBACK_SUPABASE_URL,
-    key:
-      import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-      env.SUPABASE_PUBLISHABLE_KEY ||
-      FALLBACK_SUPABASE_PUBLISHABLE_KEY,
+    url: url?.trim(),
+    key: key?.trim(),
   };
 }
 
@@ -50,6 +60,9 @@ function createUnconfiguredClient(): unknown {
         return (onFulfilled: (v: unknown) => unknown) =>
           Promise.resolve({ data: null, error: NOT_CONFIGURED }).then(onFulfilled);
       }
+      if (prop === "unsubscribe") {
+        return () => {};
+      }
       return proxy;
     },
     apply() {
@@ -73,13 +86,18 @@ function createSupabaseClient() {
     return null;
   }
 
-  return createClient<Database>(url, key, {
-    auth: {
-      storage: brokeredPreviewStorage(),
-      persistSession: true,
-      autoRefreshToken: true,
-    },
-  });
+  try {
+    return createClient<Database>(url, key, {
+      auth: {
+        storage: brokeredPreviewStorage(),
+        persistSession: true,
+        autoRefreshToken: true,
+      },
+    });
+  } catch (err) {
+    console.error("[Supabase] Failed to initialize Supabase client:", err);
+    return null;
+  }
 }
 
 type SupabaseClient = NonNullable<ReturnType<typeof createSupabaseClient>>;

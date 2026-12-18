@@ -1,5 +1,6 @@
-import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
@@ -10,12 +11,14 @@ import { toast } from "sonner";
 import { logPortalEvent } from "@/lib/portal.functions";
 import { getOnboardingState } from "@/lib/onboarding.functions";
 import { authHeaders } from "@/lib/auth-headers";
+import { DIVISIONS } from "@/lib/divisions";
+import { NEXUS_CITY } from "@/lib/nexus-media";
 
 export const Route = createFileRoute("/portal/login")({
   head: () => ({
     meta: [
-      { title: "Sign in — UIG Apex Portal" },
-      { name: "description", content: "Sign in to the UIG Apex Portal." },
+      { title: "Sign in — UIG Nexus" },
+      { name: "description", content: "Sign in to your UIG Nexus workspace." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -25,7 +28,6 @@ export const Route = createFileRoute("/portal/login")({
   beforeLoad: async ({ search }) => {
     if (typeof window === "undefined") return;
     const { data } = await supabase.auth.getSession();
-    // Already signed in → go straight to the workspace (or the pending return target).
     if (data.session) {
       const target = safeNext(search.next);
       if (target) throw redirect({ href: target });
@@ -41,18 +43,6 @@ function safeNext(next?: string) {
   return next;
 }
 
-/**
- * Where a signed-in user belongs: the dashboard, or back into onboarding.
- *
- * Signup already checked this, but login always went straight to the
- * dashboard — so anyone who created an account, abandoned the division picker
- * and came back later landed on a dashboard with no divisions, no workspace
- * links in the sidebar, and no route back to finish setting up. That is what
- * `getOnboardingState()` was written for; nothing called it.
- *
- * Falls back to the dashboard if the check fails. Sign-in must never hang on
- * a background call.
- */
 async function landingRoute(): Promise<"/portal/dashboard" | "/portal/choose-division"> {
   try {
     const state = await getOnboardingState({ headers: await authHeaders() });
@@ -70,8 +60,7 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Only handle redirects on initial load, not on auth changes
-    // This prevents loops - auth state changes should NOT trigger navigation
+    // Redirects are handled in beforeLoad to prevent navigation loops.
   }, []);
 
   async function onSubmit(e: React.FormEvent) {
@@ -96,11 +85,8 @@ function LoginPage() {
       return toast.error(`${friendly} Reference: ${refId}`);
     }
     if (data.session) {
-      toast.success("Welcome back.");
-      // Navigate immediately — the old 800ms setTimeout + full page reload made
-      // sign-in feel like it hung before the workspace appeared.
+      toast.success("Welcome back to UIG Nexus.");
       const target = safeNext(next) ?? (await landingRoute());
-      // useNavigate expects a `to` property. `href` was preventing navigation.
       navigate({ to: target, replace: true });
     }
   }
@@ -118,30 +104,62 @@ function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-background">
       <div className="hidden lg:flex relative overflow-hidden bg-surface flex-col justify-between p-12 border-r border-border">
-        <div className="absolute inset-0 grid-bg opacity-40" />
-        <div className="absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-gold/15 blur-[100px]" />
-        <Logo />
+        <img
+          src={NEXUS_CITY}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 h-full w-full object-cover opacity-35"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/60" />
+
         <div className="relative">
-          <h2 className="text-4xl font-bold leading-tight">
-            Welcome to <br />
-            <span className="text-gradient-gold">UIG Apex.</span>
-          </h2>
-          <p className="mt-4 text-muted-foreground max-w-sm">
-            The unified workspace for UIG clients, partners and teams.
+          <Logo />
+        </div>
+
+        <div className="relative max-w-md space-y-6">
+          <p className="nexus-eyebrow text-gold">
+            <span className="nexus-line" aria-hidden="true" />
+            UIG Nexus Portal
           </p>
+          <h2 className="font-display text-4xl font-semibold leading-tight tracking-tight text-balance">
+            Six operating worlds.
+            <br />
+            <span className="text-gold">One unified command.</span>
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Sign in to manage active division workspaces, subscriptions, team workflows, and live
+            operational telemetry.
+          </p>
+          <div className="border-t border-border pt-5 text-xs text-muted-foreground leading-relaxed">
+            {DIVISIONS.map((d) => d.short).join(" · ")}
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <ShieldCheck className="h-4 w-4 text-gold shrink-0" />
+            <span>Account-scoped access and encrypted session security</span>
+          </div>
         </div>
       </div>
+
       <div className="flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-sm">
           <div className="lg:hidden mb-8">
             <Logo />
           </div>
-          <h1 className="text-3xl font-bold">Sign in</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Access your UIG workspace.</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-gold">Member access</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">Sign in</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Enter your credentials to open UIG Nexus.
+          </p>
 
-          <Button onClick={onGoogle} disabled={loading} variant="outline" className="mt-8 w-full">
+          <Button
+            onClick={onGoogle}
+            disabled={loading}
+            variant="outline"
+            className="mt-8 w-full whitespace-nowrap"
+          >
             Continue with Google
           </Button>
 
@@ -155,6 +173,7 @@ function LoginPage() {
               <Input
                 id="email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -170,6 +189,7 @@ function LoginPage() {
               <Input
                 id="password"
                 type="password"
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -178,21 +198,22 @@ function LoginPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full bg-gold text-gold-foreground hover:bg-gold/90"
+              className="w-full bg-gold text-gold-foreground hover:bg-gold/90 whitespace-nowrap"
             >
-              {loading ? "Signing in…" : "Sign in"}
+              {loading ? "Signing in…" : "Sign in to Nexus"}
+              {!loading && <ArrowRight className="ml-2 h-4 w-4" />}
             </Button>
           </form>
 
           <p className="mt-6 text-sm text-muted-foreground text-center">
-            New to UIG?{" "}
+            New to UIG Nexus?{" "}
             <Link to="/portal/signup" className="text-gold hover:underline">
               Create an account
             </Link>
           </p>
           <p className="mt-2 text-xs text-muted-foreground text-center">
             <Link to="/" className="hover:text-foreground">
-              ← Back to UIG
+              ← Back to UIG Nexus
             </Link>
           </p>
         </div>

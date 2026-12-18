@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { motion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Division } from "@/lib/divisions";
 
-/** Full-width hero banner with a division background image + accent overlay. */
+const EASE_LUXURY = [0.16, 1, 0.3, 1] as const;
+
+/** Full-width hero banner with a division background image + measured accent scrim. */
 export function HeroBanner({
   division,
   eyebrow,
@@ -22,9 +25,12 @@ export function HeroBanner({
 }) {
   const Icon = division?.icon;
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: EASE_LUXURY }}
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-border",
+        "relative overflow-hidden rounded-2xl border border-border bg-surface",
         division?.accentClass,
       )}
     >
@@ -33,27 +39,34 @@ export function HeroBanner({
           src={division.hero}
           alt=""
           aria-hidden
-          className="absolute inset-0 h-full w-full object-cover opacity-70"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 h-full w-full object-cover opacity-55"
           loading="lazy"
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-r from-background via-background/65 to-background/15" />
-      <div className="relative p-6 sm:p-10">
+      <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/75 to-background/25" />
+      <div className="relative p-6 sm:p-9">
         {eyebrow && (
-          <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] acc-text">
+          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] acc-text">
             {Icon && <Icon className="h-4 w-4" />}
             {eyebrow}
           </div>
         )}
-        <h1 className="mt-3 text-3xl sm:text-4xl font-bold">{title}</h1>
-        {subtitle && <p className="mt-3 max-w-2xl text-muted-foreground">{subtitle}</p>}
+        <h1 className="mt-3 text-2xl sm:text-4xl font-display font-semibold tracking-tight text-balance">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="mt-2.5 max-w-2xl text-sm sm:text-base text-muted-foreground leading-relaxed">
+            {subtitle}
+          </p>
+        )}
         {children && <div className="mt-5">{children}</div>}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
-/** Compact KPI card. */
+/** Compact KPI stat tile with tabular figures. */
 export function KpiStat({
   icon: Icon,
   label,
@@ -66,13 +79,52 @@ export function KpiStat({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-5">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        {Icon && <Icon className="h-4 w-4 acc-text" />}
-        {label}
+    <div className="rounded-xl border border-border bg-surface p-5 transition-colors hover:acc-border-soft">
+      <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        {Icon && <Icon className="h-3.5 w-3.5 acc-text shrink-0" />}
+        <span className="truncate">{label}</span>
       </div>
-      <div className="mt-2 text-3xl font-display font-bold">{value}</div>
-      {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
+      <div className="mt-2.5 text-3xl font-display font-semibold tracking-tight tabular-nums">
+        {value}
+      </div>
+      {hint && <div className="mt-1 text-xs text-muted-foreground tabular-nums">{hint}</div>}
+    </div>
+  );
+}
+
+/** Single-row quick-action bar for division overview workspaces. */
+export function WorkspaceActionBar({
+  label,
+  actions,
+}: {
+  label?: string;
+  actions: { to: string; label: string; icon?: LucideIcon; primary?: boolean }[];
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface/60 px-4 py-3">
+      {label && <span className="text-xs font-medium text-muted-foreground">{label}</span>}
+      <div className="flex flex-wrap items-center gap-2">
+        {actions.map((a) => {
+          const Icon = a.icon;
+          return (
+            <Button
+              key={a.to + a.label}
+              asChild
+              size="sm"
+              variant={a.primary ? "default" : "outline"}
+              className={cn(
+                "h-8 text-xs whitespace-nowrap shrink-0",
+                a.primary && "bg-gold text-gold-foreground hover:bg-gold/90",
+              )}
+            >
+              <Link to={a.to}>
+                {Icon && <Icon className="mr-1.5 h-3.5 w-3.5" />}
+                {a.label}
+              </Link>
+            </Button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -92,9 +144,12 @@ export function DataPanel({
   return (
     <div className={cn("rounded-xl border border-border bg-surface p-6", className)}>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-semibold">{title}</h3>
+        <h3 className="font-display font-semibold tracking-tight">{title}</h3>
         {action && typeof action === "object" && "to" in action ? (
-          <Link to={action.to} className="text-sm text-gold hover:underline">
+          <Link
+            to={action.to}
+            className="text-xs font-medium text-gold hover:underline whitespace-nowrap shrink-0"
+          >
             {action.label}
           </Link>
         ) : (
@@ -136,19 +191,7 @@ export function EmptyState({
   );
 }
 
-/**
- * What a portal page shows when its data didn't load.
- *
- * Every division page destructured `data` and `isLoading` from `useQuery` and
- * dropped `error` on the floor, so a failed fetch rendered as an empty
- * workspace: zero farmers, zero shipments, an empty pipeline. Staff can't tell
- * "nothing here yet" from "the request failed", and an empty workspace is the
- * more dangerous of the two readings because it looks like data loss.
- *
- * So this says plainly that the load failed, shows the message for support to
- * quote, and offers a retry — most of these failures are a dropped connection
- * or an expired token, both of which a second attempt fixes.
- */
+/** What a portal page shows when its data didn't load. */
 export function QueryError({
   error,
   onRetry,
@@ -199,11 +242,7 @@ export function LoadingPanel({ label = "Loading…" }: { label?: string }) {
   );
 }
 
-/**
- * Skeleton rows for a panel that is loading inside an already-rendered page.
- * Preferred over `LoadingPanel` where the surrounding layout is already on
- * screen, because it keeps the page from jumping when the data arrives.
- */
+/** Skeleton rows for a panel that is loading inside an already-rendered page. */
 export function SkeletonRows({ rows = 3, className }: { rows?: number; className?: string }) {
   return (
     <div className={cn("space-y-2", className)} role="status" aria-label="Loading">
@@ -214,30 +253,46 @@ export function SkeletonRows({ rows = 3, className }: { rows?: number; className
   );
 }
 
-const STATUS_STYLES: Record<string, string> = {
-  live: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  soon: "bg-muted text-muted-foreground border-border",
-  active: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  planning: "bg-gold/15 text-gold border-gold/30",
-  in_progress: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-  todo: "bg-muted text-muted-foreground border-border",
-  done: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  discovery: "bg-gold/15 text-gold border-gold/30",
-  building: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-  review: "bg-violet-500/15 text-violet-400 border-violet-500/30",
-  paused: "bg-muted text-muted-foreground border-border",
-  connected: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  error: "bg-destructive/15 text-destructive border-destructive/30",
-  disconnected: "bg-muted text-muted-foreground border-border",
+const STATUS_TEXT_STYLES: Record<string, string> = {
+  live: "text-emerald-400",
+  active: "text-emerald-400",
+  paid: "text-emerald-400",
+  delivered: "text-emerald-400",
+  done: "text-emerald-400",
+  approved: "text-emerald-400",
+  connected: "text-emerald-400",
+  available: "text-emerald-400",
+  planning: "text-gold",
+  discovery: "text-gold",
+  reviewing: "text-gold",
+  pending: "text-gold",
+  in_progress: "text-blue-400",
+  in_transit: "text-blue-400",
+  building: "text-blue-400",
+  running: "text-blue-400",
+  review: "text-violet-400",
+  past_due: "text-amber-400",
+  under_offer: "text-amber-400",
+  error: "text-destructive",
+  rejected: "text-destructive",
+  cancelled: "text-destructive",
+  canceled: "text-destructive",
+  overdue: "text-destructive",
+  soon: "text-muted-foreground",
+  todo: "text-muted-foreground",
+  paused: "text-muted-foreground",
+  disconnected: "text-muted-foreground",
+  new: "text-gold",
 };
 
+/** Clean unboxed typographic status label with semantic color + explicit text. */
 export function StatusBadge({ status }: { status: string }) {
   const key = status.toLowerCase();
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize",
-        STATUS_STYLES[key] ?? "bg-muted text-muted-foreground border-border",
+        "inline-flex items-center text-xs font-medium capitalize whitespace-nowrap shrink-0",
+        STATUS_TEXT_STYLES[key] ?? "text-muted-foreground",
       )}
     >
       {status.replace(/_/g, " ")}
@@ -259,16 +314,16 @@ export function ModuleCard({
   status?: string;
   to?: string;
 }) {
-  const content = (
+  return (
     <div className="group h-full rounded-xl border border-border bg-surface p-5 transition hover:acc-border-soft">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-2">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg acc-bg-soft acc-text">
           {Icon && <Icon className="h-4.5 w-4.5" />}
         </div>
         {status && <StatusBadge status={status} />}
       </div>
-      <h4 className="mt-4 font-semibold">{label}</h4>
-      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      <h4 className="mt-4 font-display font-semibold">{label}</h4>
+      <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{description}</p>
       {to && (
         <div className="mt-3 inline-flex items-center gap-1 text-sm acc-text opacity-0 transition group-hover:opacity-100">
           Open <ArrowRight className="h-3.5 w-3.5" />
@@ -276,5 +331,4 @@ export function ModuleCard({
       )}
     </div>
   );
-  return content;
 }

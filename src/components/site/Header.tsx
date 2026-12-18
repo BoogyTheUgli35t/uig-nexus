@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Menu, X, ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Menu, X, ChevronDown, ArrowUpRight } from "lucide-react";
 import { Logo } from "./Logo";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 const divisions = [
   { to: "/divisions/technology", label: "UIG Technology" },
@@ -16,26 +17,37 @@ const divisions = [
 export function Header() {
   const [open, setOpen] = useState(false);
   const [divOpen, setDivOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (active) setSignedIn(Boolean(data?.session));
+      })
+      .catch(() => {});
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setSignedIn(Boolean(session));
+    });
+    return () => {
+      active = false;
+      data?.subscription?.unsubscribe?.();
+    };
+  }, []);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 backdrop-blur-xl bg-background/70">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Logo />
+    <header className="sticky top-0 z-50 border-b border-border/70 backdrop-blur-xl bg-background/80">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <Logo className="whitespace-nowrap shrink-0" />
         <nav className="hidden lg:flex items-center gap-7 text-sm">
           <Link
             to="/"
-            className="text-muted-foreground hover:text-foreground transition"
+            className="text-muted-foreground hover:text-foreground transition whitespace-nowrap shrink-0"
             activeProps={{ className: "text-foreground" }}
             activeOptions={{ exact: true }}
           >
             Home
-          </Link>
-          <Link
-            to="/about"
-            className="text-muted-foreground hover:text-foreground transition"
-            activeProps={{ className: "text-foreground" }}
-          >
-            About
           </Link>
           <div
             className="relative"
@@ -44,7 +56,7 @@ export function Header() {
           >
             <Link
               to="/divisions"
-              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition"
+              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition whitespace-nowrap shrink-0"
               activeProps={{ className: "text-foreground" }}
             >
               Divisions <ChevronDown className="h-3.5 w-3.5" />
@@ -67,44 +79,58 @@ export function Header() {
           </div>
           <Link
             to="/services"
-            className="text-muted-foreground hover:text-foreground transition"
+            className="text-muted-foreground hover:text-foreground transition whitespace-nowrap shrink-0"
             activeProps={{ className: "text-foreground" }}
           >
             Services
           </Link>
           <Link
-            to="/careers"
-            className="text-muted-foreground hover:text-foreground transition"
-            activeProps={{ className: "text-foreground" }}
-          >
-            Careers
-          </Link>
-          <Link
             to="/insights"
-            className="text-muted-foreground hover:text-foreground transition"
+            className="text-muted-foreground hover:text-foreground transition whitespace-nowrap shrink-0"
             activeProps={{ className: "text-foreground" }}
           >
             News
           </Link>
           <Link
+            to="/about"
+            className="text-muted-foreground hover:text-foreground transition whitespace-nowrap shrink-0"
+            activeProps={{ className: "text-foreground" }}
+          >
+            About
+          </Link>
+          <Link
             to="/contact"
-            className="text-muted-foreground hover:text-foreground transition"
+            className="text-muted-foreground hover:text-foreground transition whitespace-nowrap shrink-0"
             activeProps={{ className: "text-foreground" }}
           >
             Contact
           </Link>
         </nav>
-        <div className="hidden lg:flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/portal/login">Sign in</Link>
-          </Button>
-          <Button
-            asChild
-            size="sm"
-            className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold"
-          >
-            <Link to="/portal/signup">Get Started</Link>
-          </Button>
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
+          {signedIn ? (
+            <Button
+              asChild
+              size="sm"
+              className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold whitespace-nowrap shrink-0"
+            >
+              <Link to="/portal/dashboard">
+                Open Nexus <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          ) : (
+            <>
+              <Button asChild variant="ghost" size="sm" className="whitespace-nowrap shrink-0">
+                <Link to="/portal/login">Sign in</Link>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold whitespace-nowrap shrink-0"
+              >
+                <Link to="/portal/signup">Enter Nexus</Link>
+              </Button>
+            </>
+          )}
         </div>
         <button className="lg:hidden p-2 -mr-2" onClick={() => setOpen(!open)} aria-label="Menu">
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -115,11 +141,11 @@ export function Header() {
           <div className="px-4 py-4 space-y-1 text-sm">
             {[
               { to: "/", label: "Home" },
-              { to: "/about", label: "About" },
               { to: "/divisions", label: "Divisions" },
               { to: "/services", label: "Services" },
-              { to: "/careers", label: "Careers" },
               { to: "/insights", label: "News & Insights" },
+              { to: "/about", label: "About" },
+              { to: "/careers", label: "Careers" },
               { to: "/contact", label: "Contact" },
             ].map((l) => (
               <Link
@@ -132,16 +158,34 @@ export function Header() {
               </Link>
             ))}
             <div className="pt-3 grid grid-cols-2 gap-2">
-              <Button asChild variant="outline" size="sm">
-                <Link to="/portal/login" onClick={() => setOpen(false)}>
-                  Sign in
-                </Link>
-              </Button>
-              <Button asChild size="sm" className="bg-gold text-gold-foreground hover:bg-gold/90">
-                <Link to="/portal/signup" onClick={() => setOpen(false)}>
-                  Get Started
-                </Link>
-              </Button>
+              {signedIn ? (
+                <Button
+                  asChild
+                  size="sm"
+                  className="col-span-2 bg-gold text-gold-foreground hover:bg-gold/90"
+                >
+                  <Link to="/portal/dashboard" onClick={() => setOpen(false)}>
+                    Open Nexus <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              ) : (
+                <>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/portal/login" onClick={() => setOpen(false)}>
+                      Sign in
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    size="sm"
+                    className="bg-gold text-gold-foreground hover:bg-gold/90"
+                  >
+                    <Link to="/portal/signup" onClick={() => setOpen(false)}>
+                      Enter Nexus
+                    </Link>
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </div>

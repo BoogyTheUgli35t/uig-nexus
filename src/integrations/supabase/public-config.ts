@@ -15,3 +15,28 @@ export const FALLBACK_SUPABASE_URL = "https://djocumwhwbncrpbnsfsy.supabase.co";
 
 export const FALLBACK_SUPABASE_PUBLISHABLE_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqb2N1bXdod2JuY3JwYm5zZnN5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc5MzAwNDUsImV4cCI6MjA5MzUwNjA0NX0.8_6lQ30G87o4Im_4Ph_zqE-vPILaiUemDduSYQNrTV8";
+
+/** True when `value` is a syntactically valid http(s) URL without template placeholders. */
+export function isValidSupabaseUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.includes("<") || trimmed.includes(">")) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      Boolean(parsed.hostname) &&
+      !parsed.hostname.includes("<") &&
+      !parsed.hostname.includes(">")
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** True when `value` is a non-empty key without template placeholders such as `<anon/publishable key>`. */
+export function isValidSupabaseKey(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  return Boolean(trimmed) && !trimmed.includes("<") && !trimmed.includes(">");
+}

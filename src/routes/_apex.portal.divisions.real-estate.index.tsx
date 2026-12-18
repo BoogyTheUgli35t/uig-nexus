@@ -1,19 +1,32 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Building2,
-  Wallet,
-  Home,
-  TrendingUp,
   AlertTriangle,
-  Sparkles,
   ArrowRight,
+  BarChart3,
+  Building2,
+  Home,
   Plus,
+  Sparkles,
+  TrendingUp,
+  Upload,
+  Users,
+  Wallet,
+  Wrench,
 } from "lucide-react";
 import { getRealEstateWorkspace, listPropertiesFiltered } from "@/lib/realestate.functions";
 import { authHeaders } from "@/lib/auth-headers";
-import { KpiStat, DataPanel, EmptyState, StatusBadge } from "@/components/portal/blocks";
-import { resolveImageUrl } from "@/lib/utils";
+import {
+  DataPanel,
+  EmptyState,
+  KpiStat,
+  QueryError,
+  SkeletonRows,
+  StatusBadge,
+  WorkspaceActionBar,
+} from "@/components/portal/blocks";
+import { cn, resolveImageUrl } from "@/lib/utils";
 
 export const Route = createFileRoute("/_apex/portal/divisions/real-estate/")({
   component: RealEstateOverview,
@@ -31,48 +44,101 @@ function coverUrl(path: string | null) {
   return resolveImageUrl("property-images", path);
 }
 
+const PORTFOLIO_FILTERS = [
+  { key: "all", label: "All listings" },
+  { key: "available", label: "Available" },
+  { key: "occupied", label: "Occupied" },
+  { key: "under_offer", label: "Under offer" },
+] as const;
+
+type PortfolioFilter = (typeof PORTFOLIO_FILTERS)[number]["key"];
+
 function RealEstateOverview() {
-  const { data, isLoading } = useQuery({
+  const [statusFilter, setStatusFilter] = useState<PortfolioFilter>("all");
+
+  const { data, error, refetch } = useQuery({
     queryKey: ["realestate-workspace"],
     queryFn: async () => getRealEstateWorkspace({ headers: await authHeaders() }),
   });
 
-  const { data: previewProperties, isLoading: previewLoading } = useQuery({
+  const {
+    data: previewProperties,
+    isLoading: previewLoading,
+    error: previewError,
+    refetch: refetchPreview,
+  } = useQuery({
     queryKey: ["realestate-properties-preview"],
     queryFn: async () => listPropertiesFiltered({ headers: await authHeaders(), data: {} }),
   });
 
   const stats = data?.stats;
   const allPreview = previewProperties ?? [];
-  const featured = allPreview.filter((p) => p.featured).slice(0, 3);
-  const preview = featured.length > 0 ? featured : allPreview.slice(0, 3);
+
+  const filtered =
+    statusFilter === "all"
+      ? (() => {
+          const featured = allPreview.filter((p) => p.featured);
+          return featured.length > 0 ? featured : allPreview;
+        })()
+      : allPreview.filter((p) => p.status.toLowerCase() === statusFilter);
+
+  const preview = filtered.slice(0, 6);
+
+  const countFor = (key: PortfolioFilter) =>
+    key === "all"
+      ? allPreview.length
+      : allPreview.filter((p) => p.status.toLowerCase() === key).length;
 
   return (
     <div className="space-y-8">
-      {/* Smart alerts */}
+      <WorkspaceActionBar
+        label="Real Estate portfolio"
+        actions={[
+          {
+            to: "/portal/divisions/real-estate/properties/new",
+            label: "List property",
+            icon: Plus,
+            primary: true,
+          },
+          { to: "/portal/divisions/real-estate/import", label: "Import CSV", icon: Upload },
+          { to: "/portal/divisions/real-estate/leads", label: "Leads", icon: Users },
+          { to: "/portal/divisions/real-estate/tenants", label: "Tenants", icon: Home },
+          { to: "/portal/divisions/real-estate/maintenance", label: "Maintenance", icon: Wrench },
+          { to: "/portal/divisions/real-estate/reports", label: "Reports", icon: BarChart3 },
+        ]}
+      />
+
+      {error && <QueryError error={error} onRetry={() => refetch()} label="portfolio metrics" />}
+
       {(stats?.newLeadsLast24h ?? 0) > 0 || (stats?.overdueFollowUps ?? 0) > 0 ? (
         <div className="flex flex-wrap gap-3">
           {(stats?.newLeadsLast24h ?? 0) > 0 && (
-            <div className="inline-flex items-center gap-2 rounded-lg border border-gold/30 bg-gold/10 px-4 py-2 text-sm text-gold">
-              <Sparkles className="h-4 w-4" />
-              {stats!.newLeadsLast24h} new lead{stats!.newLeadsLast24h > 1 ? "s" : ""} in the last
-              24 hours
-            </div>
+            <Link
+              to="/portal/divisions/real-estate/leads"
+              className="inline-flex items-center gap-2 rounded-lg border border-gold/30 bg-gold/10 px-4 py-2 text-sm text-gold transition hover:bg-gold/15"
+            >
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span className="tabular-nums">
+                {stats!.newLeadsLast24h} new lead{stats!.newLeadsLast24h > 1 ? "s" : ""} in the last
+                24 hours
+              </span>
+            </Link>
           )}
           {(stats?.overdueFollowUps ?? 0) > 0 && (
             <Link
               to="/portal/divisions/real-estate/leads"
-              className="inline-flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive hover:bg-destructive/15"
+              className="inline-flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive transition hover:bg-destructive/15"
             >
-              <AlertTriangle className="h-4 w-4" />
-              {stats!.overdueFollowUps} lead{stats!.overdueFollowUps > 1 ? "s" : ""} overdue for
-              follow-up
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span className="tabular-nums">
+                {stats!.overdueFollowUps} lead{stats!.overdueFollowUps > 1 ? "s" : ""} overdue for
+                follow-up
+              </span>
             </Link>
           )}
         </div>
       ) : null}
 
-      {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiStat
           icon={Building2}
@@ -100,32 +166,63 @@ function RealEstateOverview() {
       </div>
 
       <DataPanel
-        title="Featured & recent listings"
+        title="Portfolio listings"
         action={{ to: "/portal/divisions/real-estate/properties", label: "View all" }}
       >
-        {previewLoading ? (
-          <div className="text-sm text-muted-foreground">Loading properties…</div>
+        <div className="mb-4 flex flex-wrap items-center gap-1.5 border-b border-border pb-3">
+          {PORTFOLIO_FILTERS.map((f) => {
+            const active = statusFilter === f.key;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setStatusFilter(f.key)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-xs font-medium transition whitespace-nowrap shrink-0",
+                  active
+                    ? "bg-surface-elevated text-foreground border border-gold/40"
+                    : "text-muted-foreground hover:text-foreground border border-transparent",
+                )}
+              >
+                {f.label}{" "}
+                <span className="ml-1 text-[11px] text-muted-foreground tabular-nums">
+                  {countFor(f.key)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {previewError ? (
+          <QueryError error={previewError} onRetry={() => refetchPreview()} label="listings" />
+        ) : previewLoading ? (
+          <SkeletonRows rows={3} />
         ) : preview.length === 0 ? (
           <EmptyState
             icon={Building2}
-            title="No properties yet"
-            description="List your first property to get started."
+            title={statusFilter === "all" ? "No properties yet" : "No properties in this status"}
+            description={
+              statusFilter === "all"
+                ? "List your first property to get started."
+                : "Select another portfolio status filter above."
+            }
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {preview.map((p) => (
               <Link
                 key={p.id}
                 to="/portal/divisions/real-estate/properties/$id"
                 params={{ id: p.id }}
-                className="group rounded-xl border border-border bg-background overflow-hidden hover:acc-border-soft transition"
+                className="group overflow-hidden rounded-xl border border-border bg-background transition hover:acc-border-soft"
               >
-                <div className="aspect-[4/3] bg-surface-elevated overflow-hidden">
+                <div className="aspect-[4/3] overflow-hidden bg-surface-elevated">
                   {p.coverImagePath ? (
                     <img
                       src={coverUrl(p.coverImagePath)!}
                       alt={p.title}
-                      className="h-full w-full object-cover transition group-hover:scale-105"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                       loading="lazy"
                     />
                   ) : (
@@ -134,15 +231,17 @@ function RealEstateOverview() {
                     </div>
                   )}
                 </div>
-                <div className="p-3">
+                <div className="p-3.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">{p.title}</div>
+                      <div className="truncate text-sm font-medium group-hover:text-gold transition-colors">
+                        {p.title}
+                      </div>
                       <div className="text-xs text-muted-foreground">{p.city || "—"}</div>
                     </div>
                     <StatusBadge status={p.status} />
                   </div>
-                  <div className="mt-2 text-sm font-semibold acc-text">
+                  <div className="mt-2.5 text-sm font-semibold acc-text tabular-nums">
                     {naira(Number(p.price))}
                   </div>
                 </div>
@@ -150,10 +249,10 @@ function RealEstateOverview() {
             ))}
           </div>
         )}
-        <div className="mt-4">
+        <div className="mt-4 pt-3 border-t border-border">
           <Link
             to="/portal/divisions/real-estate/properties/new"
-            className="inline-flex items-center gap-1.5 text-sm acc-text hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-medium acc-text hover:underline"
           >
             <Plus className="h-3.5 w-3.5" /> List a new property
           </Link>
@@ -163,31 +262,35 @@ function RealEstateOverview() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Link
           to="/portal/divisions/real-estate/leads"
-          className="rounded-xl border border-border bg-surface p-5 hover:acc-border-soft transition"
+          className="group rounded-xl border border-border bg-surface p-5 transition hover:acc-border-soft"
         >
           <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">Open leads</div>
-            <ArrowRight className="h-4 w-4 text-muted-foreground" />
+            <div className="text-xs font-medium text-muted-foreground">Open leads</div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </div>
-          <div className="mt-2 text-2xl font-display font-bold">{stats?.openLeads ?? "—"}</div>
+          <div className="mt-2 text-2xl font-display font-semibold tabular-nums">
+            {stats?.openLeads ?? "—"}
+          </div>
         </Link>
         <Link
           to="/portal/divisions/real-estate/tenants"
-          className="rounded-xl border border-border bg-surface p-5 hover:acc-border-soft transition"
+          className="group rounded-xl border border-border bg-surface p-5 transition hover:acc-border-soft"
         >
           <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">Active tenants</div>
-            <ArrowRight className="h-4 w-4 text-muted-foreground" />
+            <div className="text-xs font-medium text-muted-foreground">Active tenants</div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </div>
-          <div className="mt-2 text-2xl font-display font-bold">{stats?.tenants ?? "—"}</div>
+          <div className="mt-2 text-2xl font-display font-semibold tabular-nums">
+            {stats?.tenants ?? "—"}
+          </div>
         </Link>
         <Link
           to="/portal/divisions/real-estate/reports"
-          className="rounded-xl border border-border bg-surface p-5 hover:acc-border-soft transition"
+          className="group rounded-xl border border-border bg-surface p-5 transition hover:acc-border-soft"
         >
           <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">Full reports</div>
-            <ArrowRight className="h-4 w-4 text-muted-foreground" />
+            <div className="text-xs font-medium text-muted-foreground">Full reports</div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </div>
           <div className="mt-2 text-sm text-muted-foreground">
             Occupancy, revenue &amp; pipeline

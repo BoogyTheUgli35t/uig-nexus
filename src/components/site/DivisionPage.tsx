@@ -1,10 +1,12 @@
 import type { ComponentType, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Check, ArrowRight, Clock } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Clock } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { PageHero, Section, Eyebrow, CTABand, FeatureCard } from "@/components/site/sections";
-import { getDivision, DIVISIONS, type DivisionSlug } from "@/lib/divisions";
+import { CTABand, Eyebrow, FeatureCard, PageHero, Section } from "@/components/site/sections";
+import { Button } from "@/components/ui/button";
+import { DIVISIONS, getDivision, type DivisionSlug } from "@/lib/divisions";
+import { PRODUCT_CATALOG } from "@/lib/product-catalog";
 
 /** Public marketing routes for each division, typed as literals so Link stays type-safe. */
 const DIVISION_ROUTES = [
@@ -59,6 +61,8 @@ export type DivisionPageProps = {
 
 export function DivisionPage(props: DivisionPageProps) {
   const division = props.slug ? getDivision(props.slug) : undefined;
+  const pricing = props.slug ? PRODUCT_CATALOG.find((p) => p.slug === props.slug) : undefined;
+
   return (
     <SiteLayout>
       <PageHero
@@ -66,7 +70,24 @@ export function DivisionPage(props: DivisionPageProps) {
         title={props.title}
         subtitle={props.subtitle}
         image={division?.hero}
-      />
+      >
+        {pricing && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              asChild
+              size="lg"
+              className="bg-gold text-gold-foreground hover:bg-gold/90 whitespace-nowrap shrink-0"
+            >
+              <Link to="/portal/login">
+                Open {division?.short} Workspace <ArrowUpRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+            <span className="text-sm text-muted-foreground tabular-nums">
+              From ${pricing.monthly}/mo · ${pricing.annual}/yr on UIG Nexus
+            </span>
+          </div>
+        )}
+      </PageHero>
 
       {division && division.gallery.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 border-b border-border">
@@ -76,6 +97,7 @@ export function DivisionPage(props: DivisionPageProps) {
                 src={src}
                 alt=""
                 loading="lazy"
+                referrerPolicy="no-referrer"
                 className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
               />
             </div>
@@ -85,16 +107,19 @@ export function DivisionPage(props: DivisionPageProps) {
 
       {props.browseCta && (
         <Section className="!py-14">
-          <div className="relative overflow-hidden rounded-2xl border border-gold/20 bg-surface p-8 sm:p-10 glow-border">
-            <div className="absolute -top-16 -left-16 h-56 w-56 rounded-full bg-gold/10 blur-3xl" />
+          <div className="relative overflow-hidden rounded-2xl border border-gold/25 bg-surface p-8 sm:p-10">
             <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
               <div>
-                <h3 className="text-2xl font-bold">{props.browseCta.title}</h3>
-                <p className="mt-2 text-muted-foreground max-w-xl">{props.browseCta.description}</p>
+                <h3 className="font-display text-2xl font-semibold tracking-tight">
+                  {props.browseCta.title}
+                </h3>
+                <p className="mt-2 text-muted-foreground max-w-xl leading-relaxed">
+                  {props.browseCta.description}
+                </p>
               </div>
               <Link
                 to={props.browseCta.to}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-gold px-6 py-3 font-semibold text-gold-foreground shadow-gold transition hover:bg-gold/90"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-gold px-6 py-3 text-sm font-semibold text-gold-foreground transition hover:bg-gold/90 whitespace-nowrap"
               >
                 {props.browseCta.buttonText} <ArrowRight className="h-4 w-4" />
               </Link>
@@ -106,11 +131,13 @@ export function DivisionPage(props: DivisionPageProps) {
       {props.problem && (
         <Section>
           <Eyebrow>The problem</Eyebrow>
-          <h2 className="mt-5 text-3xl sm:text-4xl font-bold max-w-3xl">{props.problem.title}</h2>
+          <h2 className="mt-5 font-display text-3xl sm:text-4xl font-semibold tracking-tight max-w-3xl text-balance">
+            {props.problem.title}
+          </h2>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 max-w-3xl text-muted-foreground">
             {props.problem.points.map((p) => (
-              <li key={p} className="flex gap-3 items-start">
-                <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-destructive shrink-0" />
+              <li key={p} className="flex gap-3 items-start leading-relaxed">
+                <span className="mt-2 h-1.5 w-1.5 rounded-full bg-destructive shrink-0" />
                 {p}
               </li>
             ))}
@@ -120,7 +147,9 @@ export function DivisionPage(props: DivisionPageProps) {
 
       <Section>
         <Eyebrow>What we deliver</Eyebrow>
-        <h2 className="mt-5 text-3xl sm:text-4xl font-bold">Solutions, end to end.</h2>
+        <h2 className="mt-5 font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+          Solutions, end to end.
+        </h2>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-2">
           {props.solutions.map((s) => {
             const Icon = s.icon;
@@ -136,7 +165,7 @@ export function DivisionPage(props: DivisionPageProps) {
         </div>
         {props.outcome && (
           <div className="mt-10 rounded-xl border border-gold/30 bg-gold/5 p-6">
-            <div className="text-xs uppercase tracking-wider text-gold">Outcome</div>
+            <div className="text-xs font-medium uppercase tracking-[0.16em] text-gold">Outcome</div>
             <p className="mt-2 text-lg text-foreground leading-relaxed">{props.outcome}</p>
           </div>
         )}
@@ -145,9 +174,13 @@ export function DivisionPage(props: DivisionPageProps) {
       {props.tool && (
         <Section className="!pt-0">
           <Eyebrow>{props.tool.eyebrow}</Eyebrow>
-          <h2 className="mt-5 text-3xl sm:text-4xl font-bold max-w-2xl">{props.tool.title}</h2>
+          <h2 className="mt-5 font-display text-3xl sm:text-4xl font-semibold tracking-tight max-w-2xl">
+            {props.tool.title}
+          </h2>
           {props.tool.description && (
-            <p className="mt-3 text-muted-foreground max-w-2xl">{props.tool.description}</p>
+            <p className="mt-3 text-muted-foreground max-w-2xl leading-relaxed">
+              {props.tool.description}
+            </p>
           )}
           <div className="mt-8 max-w-2xl">{props.tool.component}</div>
         </Section>
@@ -156,7 +189,7 @@ export function DivisionPage(props: DivisionPageProps) {
       {props.caseStudies && (
         <Section className="!pt-0">
           <Eyebrow>{props.caseStudies.eyebrow}</Eyebrow>
-          <h2 className="mt-5 text-3xl sm:text-4xl font-bold max-w-2xl">
+          <h2 className="mt-5 font-display text-3xl sm:text-4xl font-semibold tracking-tight max-w-2xl">
             {props.caseStudies.title}
           </h2>
           {props.caseStudies.note && (
@@ -168,24 +201,28 @@ export function DivisionPage(props: DivisionPageProps) {
                 key={cs.client}
                 className="flex flex-col rounded-xl border border-border bg-surface/60 p-6"
               >
-                <div className="text-xs uppercase tracking-wider text-gold">{cs.industry}</div>
+                <div className="text-xs font-medium uppercase tracking-[0.14em] text-gold">
+                  {cs.industry}
+                </div>
                 <h3 className="mt-1.5 font-display text-lg font-semibold">{cs.client}</h3>
-                <dl className="mt-4 space-y-3 text-sm">
+                <dl className="mt-4 space-y-3 text-sm flex-1">
                   <div>
                     <dt className="text-xs font-medium text-muted-foreground">Challenge</dt>
-                    <dd className="mt-1 text-muted-foreground">{cs.challenge}</dd>
+                    <dd className="mt-1 text-muted-foreground leading-relaxed">{cs.challenge}</dd>
                   </div>
                   <div>
                     <dt className="text-xs font-medium text-muted-foreground">What we built</dt>
-                    <dd className="mt-1 text-muted-foreground">{cs.solution}</dd>
+                    <dd className="mt-1 text-muted-foreground leading-relaxed">{cs.solution}</dd>
                   </div>
                   <div>
                     <dt className="text-xs font-medium text-muted-foreground">Result</dt>
-                    <dd className="mt-1 text-muted-foreground">{cs.result}</dd>
+                    <dd className="mt-1 text-muted-foreground leading-relaxed">{cs.result}</dd>
                   </div>
                 </dl>
                 <div className="mt-5 rounded-lg border border-gold/30 bg-gold/5 px-4 py-3 text-center">
-                  <span className="text-lg font-bold text-gradient-gold">{cs.metric}</span>
+                  <span className="font-display text-lg font-semibold text-gold tabular-nums">
+                    {cs.metric}
+                  </span>
                 </div>
               </div>
             ))}
@@ -196,16 +233,20 @@ export function DivisionPage(props: DivisionPageProps) {
       {props.process && (
         <Section>
           <Eyebrow>How we work</Eyebrow>
-          <h2 className="mt-5 text-3xl sm:text-4xl font-bold">{props.process.title}</h2>
+          <h2 className="mt-5 font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+            {props.process.title}
+          </h2>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {props.process.steps.map((s, i) => (
               <div
                 key={s.name}
                 className="relative rounded-xl border border-border bg-surface/60 p-5"
               >
-                <div className="text-xs font-semibold text-gold">0{i + 1}</div>
-                <h3 className="mt-2 font-semibold">{s.name}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{s.description}</p>
+                <div className="text-xs font-semibold text-gold tabular-nums">0{i + 1}</div>
+                <h3 className="mt-2 font-display font-semibold">{s.name}</h3>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                  {s.description}
+                </p>
               </div>
             ))}
           </div>
@@ -215,10 +256,12 @@ export function DivisionPage(props: DivisionPageProps) {
       {props.why && (
         <Section>
           <Eyebrow>Why this division</Eyebrow>
-          <h2 className="mt-5 text-3xl sm:text-4xl font-bold">{props.why.title}</h2>
+          <h2 className="mt-5 font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+            {props.why.title}
+          </h2>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 max-w-3xl">
             {props.why.points.map((p) => (
-              <li key={p} className="flex gap-3 items-start text-muted-foreground">
+              <li key={p} className="flex gap-3 items-start text-muted-foreground leading-relaxed">
                 <Check className="h-5 w-5 text-gold shrink-0 mt-0.5" />
                 {p}
               </li>
@@ -229,12 +272,16 @@ export function DivisionPage(props: DivisionPageProps) {
 
       {props.extra && (
         <Section>
-          <h2 className="text-3xl sm:text-4xl font-bold">{props.extra.title}</h2>
+          <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+            {props.extra.title}
+          </h2>
           <div className="mt-8 grid gap-5 sm:grid-cols-3">
             {props.extra.items.map((i) => (
               <div key={i.name} className="rounded-xl border border-border bg-surface/60 p-6">
-                <h3 className="font-semibold">{i.name}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{i.description}</p>
+                <h3 className="font-display font-semibold">{i.name}</h3>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                  {i.description}
+                </p>
               </div>
             ))}
           </div>
@@ -244,7 +291,9 @@ export function DivisionPage(props: DivisionPageProps) {
       {props.realtime && props.realtime.length > 0 && (
         <Section>
           <Eyebrow>Real-time capabilities</Eyebrow>
-          <h2 className="mt-5 text-3xl sm:text-4xl font-bold">Live, always on.</h2>
+          <h2 className="mt-5 font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+            Live, always on.
+          </h2>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 max-w-4xl">
             {props.realtime.map((r) => (
               <li
@@ -252,7 +301,7 @@ export function DivisionPage(props: DivisionPageProps) {
                 className="flex gap-3 items-start rounded-lg border border-border bg-surface/40 p-4 text-sm"
               >
                 <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-gold shrink-0" />
-                <span className="text-muted-foreground">{r}</span>
+                <span className="text-muted-foreground leading-relaxed">{r}</span>
               </li>
             ))}
           </ul>
@@ -262,16 +311,11 @@ export function DivisionPage(props: DivisionPageProps) {
       {props.targetClients && props.targetClients.length > 0 && (
         <Section>
           <Eyebrow>Who we serve</Eyebrow>
-          <h2 className="mt-5 text-3xl sm:text-4xl font-bold">Built for serious operators.</h2>
-          <div className="mt-8 flex flex-wrap gap-2 max-w-4xl">
-            {props.targetClients.map((c) => (
-              <span
-                key={c}
-                className="inline-flex items-center rounded-full border border-border bg-surface/60 px-3 py-1.5 text-xs text-muted-foreground"
-              >
-                {c}
-              </span>
-            ))}
+          <h2 className="mt-5 font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+            Built for serious operators.
+          </h2>
+          <div className="mt-6 max-w-4xl border-t border-border pt-6 text-sm text-muted-foreground leading-loose">
+            {props.targetClients.join(" · ")}
           </div>
         </Section>
       )}
@@ -281,9 +325,11 @@ export function DivisionPage(props: DivisionPageProps) {
           <Eyebrow>By the numbers</Eyebrow>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {props.metrics.map((m) => (
-              <div key={m.label} className="rounded-xl border border-gold/20 bg-gold/5 p-6">
-                <div className="text-3xl font-bold text-gradient-gold">{m.value}</div>
-                <div className="mt-2 text-xs text-muted-foreground uppercase tracking-wider">
+              <div key={m.label} className="rounded-xl border border-gold/25 bg-surface p-6">
+                <div className="font-display text-3xl font-semibold text-gold tabular-nums">
+                  {m.value}
+                </div>
+                <div className="mt-2 text-xs text-muted-foreground uppercase tracking-[0.14em]">
                   {m.label}
                 </div>
               </div>
@@ -294,10 +340,13 @@ export function DivisionPage(props: DivisionPageProps) {
 
       {division && division.modules.length > 0 && (
         <Section>
-          <Eyebrow>Inside the workspace</Eyebrow>
-          <h2 className="mt-5 text-3xl sm:text-4xl font-bold">What this division runs on.</h2>
-          <p className="mt-4 max-w-2xl text-muted-foreground">
-            Every module below is a real screen inside the UIG Apex Portal — not a roadmap slide.
+          <Eyebrow>Inside the UIG Nexus workspace</Eyebrow>
+          <h2 className="mt-5 font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+            What this division runs on.
+          </h2>
+          <p className="mt-4 max-w-2xl text-muted-foreground leading-relaxed">
+            Every module below is a real screen inside UIG Nexus — ready the moment you activate
+            your workspace subscription.
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {division.modules.map((m) => (
@@ -319,26 +368,60 @@ export function DivisionPage(props: DivisionPageProps) {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold">{m.label}</h3>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h3 className="font-display font-semibold">{m.label}</h3>
                     {m.status === "soon" && (
-                      <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
-                        In build
-                      </span>
+                      <span className="text-xs text-muted-foreground">In build</span>
                     )}
                   </div>
-                  <p className="mt-1.5 text-sm text-muted-foreground">{m.description}</p>
+                  <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
+                    {m.description}
+                  </p>
                 </div>
               </div>
             ))}
           </div>
+
+          {pricing && (
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-6 rounded-xl border border-gold/30 bg-surface p-6">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-[0.16em] text-gold">
+                  UIG Nexus Subscription
+                </p>
+                <div className="mt-2 flex flex-wrap items-baseline gap-3">
+                  <span className="font-display text-3xl font-semibold tabular-nums">
+                    ${pricing.monthly}
+                    <span className="text-sm font-normal text-muted-foreground">/month</span>
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    or ${pricing.annual}/year (2 months included)
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  asChild
+                  className="bg-gold text-gold-foreground hover:bg-gold/90 whitespace-nowrap shrink-0"
+                >
+                  <Link to="/portal/login">
+                    Subscribe &amp; open workspace <ArrowUpRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="whitespace-nowrap shrink-0">
+                  <Link to="/portal/signup">Create account</Link>
+                </Button>
+              </div>
+            </div>
+          )}
         </Section>
       )}
 
       {props.slug && (
         <Section className="!pt-0">
           <Eyebrow>One group, six divisions</Eyebrow>
-          <h2 className="mt-5 text-3xl sm:text-4xl font-bold">Explore the rest of UIG.</h2>
+          <h2 className="mt-5 font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+            Explore the rest of UIG.
+          </h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {DIVISION_ROUTES.filter((r) => r.slug !== props.slug).map((r) => {
               const d = DIVISIONS.find((x) => x.slug === r.slug);
@@ -354,7 +437,7 @@ export function DivisionPage(props: DivisionPageProps) {
                       <d.icon className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-semibold">{d.short}</div>
+                      <div className="font-display font-semibold">{d.short}</div>
                       <div className="truncate text-xs text-muted-foreground">{d.tagline}</div>
                     </div>
                     <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition group-hover:acc-text" />
