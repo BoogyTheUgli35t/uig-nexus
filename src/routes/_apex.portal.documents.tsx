@@ -73,7 +73,8 @@ function DocumentsPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) throw new Error("Not signed in");
-      const path = `${user.id}/${Date.now()}-${file.name}`;
+      if (!division) throw new Error("Choose a purchased division for this document.");
+      const path = `${user.id}/${division}/${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
       const { error: upErr } = await supabase.storage.from("document-library").upload(path, file);
       if (upErr) throw upErr;
       await recordDocument({

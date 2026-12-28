@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Client-loaded three.js: an abstract infrastructure schematic, not a claim of live telemetry.
 export default function NexusScene({
@@ -8,6 +8,7 @@ export default function NexusScene({
   paused: boolean;
   activeIndex?: number;
 }) {
+  const [fallback, setFallback] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(paused);
   const activeRef = useRef(activeIndex);
@@ -32,6 +33,7 @@ export default function NexusScene({
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       } catch {
         element.dataset["sceneFallback"] = "true";
+        setFallback(true);
         return;
       }
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -216,6 +218,6 @@ export default function NexusScene({
       className="h-full w-full"
       aria-label="Interactive schematic connecting six UIG sectors"
       role="img"
-    />
+    >{fallback && <div className="flex h-full items-center justify-center border border-border bg-surface text-sm text-muted-foreground">Six sectors connected through UIG Nexus · 3D unavailable on this device</div>}</div>
   );
 }

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireProduct } from "@/lib/require-product";
+import { validateAppOrigin } from "@/lib/payment-origin";
 import { getStripe } from "@/integrations/stripe/client.server";
 import { rentInstalmentKobo, ASSET_RESERVATION_KOBO } from "@/lib/portal-payments";
 
@@ -18,8 +19,11 @@ async function startCheckout(
     returnPath: string;
   },
 ) {
+  validateAppOrigin(opts.origin);
+  if (!process.env["STRIPE_WEBHOOK_SECRET"]) throw new Error("Payment confirmation is not configured. No charge has been made.");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const stripe = getStripe();
-  const { data: row, error } = await supabase
+  const { data: row, error } = await supabaseAdmin
     .from("billing_transactions")
     .insert({
       description: opts.description,
@@ -50,17 +54,18 @@ async function startCheckout(
     cancel_url: `${opts.origin}${opts.returnPath}?canceled=1`,
     metadata: { transaction_id: row.id },
   });
-  await supabase
+  const { error: sessionError } = await supabaseAdmin
     .from("billing_transactions")
     .update({ stripe_session_id: session.id })
     .eq("id", row.id);
+  if (sessionError) { await stripe.checkout.sessions.expire(session.id); throw new Error("Could not prepare payment. Please retry."); }
   if (!session.url) throw new Error("Stripe didn't return a checkout URL.");
   return { url: session.url };
 }
 
 /** Tenant pays one month of rent. Amount always comes from their lease record. */
 export const payMyRent = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) => OriginSchema.parse(i))
   .handler(async ({ context, data }) => {
     const { data: tenant, error } = await context.supabase
@@ -84,7 +89,7 @@ export const payMyRent = createServerFn({ method: "POST" })
 
 /** Properties investors can reserve. */
 export const listInvestableAssets = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("properties")
@@ -99,7 +104,7 @@ export const listInvestableAssets = createServerFn({ method: "GET" })
 
 /** Investor reserves an asset with a fixed reservation deposit. */
 export const reserveAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireProduct("real-estate")])
   .inputValidator((i: unknown) =>
     OriginSchema.extend({ property_id: z.string().uuid() }).parse(i),
   )

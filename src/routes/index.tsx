@@ -13,6 +13,9 @@ export const Route = createFileRoute("/")({
           "UIG Nexus connects Nigeria's multi-sector infrastructure across Technology, AgriTech, Real Estate, Logistics, Intelligence, and Innovation Lab.",
       },
       { property: "og:title", content: "UIG Nexus — Unified Innovations Group" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: "https://nexus.unifiedinnovationsgroup.online/" },
       {
         property: "og:description",
         content:

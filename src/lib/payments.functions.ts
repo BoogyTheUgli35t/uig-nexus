@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { validateAppOrigin } from "./payment-origin";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
@@ -21,6 +22,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => CheckoutSchema.parse(i))
   .handler(async ({ data, context }) => {
+    validateAppOrigin(data.origin);
+    const { data: roles } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+    if (!roles?.some((r) => r.role === "admin")) throw new Error("Use the approved product checkout to purchase access.");
+    if (data.mode === "subscription") throw new Error("Use the product subscription flow.");
     const key = process.env.STRIPE_SECRET_KEY;
     if (!key) throw new Error("Payments are not configured. Missing STRIPE_SECRET_KEY.");
 

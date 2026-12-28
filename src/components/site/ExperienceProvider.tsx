@@ -29,7 +29,8 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
     let unsubscribe: (() => void) | undefined;
     try {
       const { data } = supabase.auth.onAuthStateChange((event) => {
-        if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") load();
+        if (event === "SIGNED_OUT") { setPreferences(defaults); return; }
+        if (event === "SIGNED_IN" || event === "USER_UPDATED") queueMicrotask(() => { load(); });
       });
       unsubscribe = () => data?.subscription?.unsubscribe?.();
     } catch {

@@ -50,20 +50,10 @@ export const chooseDivisions = createServerFn({ method: "POST" })
     const unique = Array.from(new Set(data.divisions));
     const primary = data.primary && unique.includes(data.primary) ? data.primary : unique[0];
 
-    // Replace the user's division access with the current selection.
+    // Selection is interest only. Never alter protected company assignments here.
     // Uses admin client because RLS on user_divisions is admin-manage-only
     // (self-service manage was removed to close a privilege-escalation hole).
     // Server-side, this is safe: we scope every write to the authenticated userId.
-    const { error: delError } = await supabaseAdmin
-      .from("user_divisions")
-      .delete()
-      .eq("user_id", userId);
-    if (delError) throw new Error(delError.message);
-
-    const { error: insError } = await supabaseAdmin
-      .from("user_divisions")
-      .insert(unique.map((division_slug) => ({ user_id: userId, division_slug })));
-    if (insError) throw new Error(insError.message);
 
     // Persist onboarding completion + primary workspace.
     const { error: prefError } = await supabase.from("user_preferences").upsert(
@@ -96,7 +86,7 @@ export const chooseDivisions = createServerFn({ method: "POST" })
       await supabase.from("notifications").insert({
         user_id: userId,
         title: WELCOME_TITLE,
-        body: `Your ${list} workspace${names.length > 1 ? "s are" : " is"} ready. Everything you need is in the sidebar.`,
+        body: `Your interests in ${list} are saved. Choose a subscription to open your workspace.`,
         division: primary,
       });
     }

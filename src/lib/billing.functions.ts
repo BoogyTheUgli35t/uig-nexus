@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getStripe, isStripeConfigured } from "@/integrations/stripe/client.server";
+import { validateAppOrigin } from "@/lib/payment-origin";
 
 export const paymentsConfigured = createServerFn({ method: "GET" }).handler(async () => ({
   configured: isStripeConfigured(),
@@ -35,9 +36,15 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => CreateCheckoutSchema.parse(i))
   .handler(async ({ context, data }) => {
+    validateAppOrigin(data.origin);
+    const { data: roles } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+    if (!roles?.some((r) => r.role === "admin" || r.role === "staff")) throw new Error("Only verified UIG staff can create manual payment requests. Use your product, rent or asset checkout.");
+    if (data.related_table === "tenants" || data.related_table === "product_subscriptions") throw new Error("Use the dedicated payment flow for this record.");
+    if (!process.env["STRIPE_WEBHOOK_SECRET"]) throw new Error("Payment confirmation is not configured yet.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const stripe = getStripe(); // throws a clear "not configured" error if no key
 
-    const { data: row, error } = await context.supabase
+    const { data: row, error } = await supabaseAdmin
       .from("billing_transactions")
       .insert({
         description: data.description,
@@ -69,7 +76,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       metadata: { transaction_id: row.id },
     });
 
-    const { error: updErr } = await context.supabase
+    const { error: updErr } = await supabaseAdmin
       .from("billing_transactions")
       .update({ stripe_session_id: session.id })
       .eq("id", row.id);

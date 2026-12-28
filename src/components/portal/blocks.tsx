@@ -6,6 +6,7 @@ import { ArrowRight, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Division } from "@/lib/divisions";
+import { NEXUS_MEDIA } from "@/lib/nexus-media";
 
 const EASE_LUXURY = [0.16, 1, 0.3, 1] as const;
 
@@ -26,7 +27,7 @@ export function HeroBanner({
   const Icon = division?.icon;
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: EASE_LUXURY }}
       className={cn(
@@ -36,12 +37,14 @@ export function HeroBanner({
     >
       {division?.hero && (
         <img
-          src={division.hero}
+          src={NEXUS_MEDIA[division.slug]}
           alt=""
           aria-hidden
           referrerPolicy="no-referrer"
           className="absolute inset-0 h-full w-full object-cover opacity-55"
-          loading="lazy"
+          fetchPriority="high"
+          width={1792}
+          height={1008}
         />
       )}
       <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/75 to-background/25" />

@@ -175,6 +175,13 @@ async function callLovableAI(messages: { role: string; content: string }[]) {
 export const getDashboardInsight = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const checks = await Promise.all(Object.keys(PULSE_QUERIES).map(async (slug) => {
+      const { data, error } = await context.supabase.rpc("can_use_product", { _slug: slug });
+      if (error) throw new Error("Could not verify product access.");
+      return data === true ? slug : null;
+    }));
+    const allowed = checks.filter((slug): slug is string => slug !== null);
+    if (!allowed.length) return { insight: "Choose a paid workspace to begin." };
     const [{ data: profile }, pulse] = await Promise.all([
       context.supabase.from("profiles").select("full_name").eq("id", context.userId).maybeSingle(),
       (async () => {
@@ -190,7 +197,7 @@ export const getDashboardInsight = createServerFn({ method: "GET" })
       return { insight: "No division workspaces yet — request access to get started." };
     }
 
-    const summaryLines = pulse.map((m) => `- has access to ${m.division_slug}`).join("\n");
+    const summaryLines = allowed.map((slug) => `- has access to ${slug}`).join("\n");
     try {
       const insight = await callLovableAI([
         {

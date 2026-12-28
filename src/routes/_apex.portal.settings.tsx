@@ -73,6 +73,8 @@ function SettingsPage() {
   const [roles, setRoles] = useState<string[]>([]);
   const [profileLoading, setProfileLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [profileSaved, setProfileSaved] = useState(false);
+  const [preferencesSaved, setPreferencesSaved] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [managingId, setManagingId] = useState<string | null>(null);
 
@@ -132,6 +134,7 @@ function SettingsPage() {
       return { prev };
     },
     onSuccess: () => {
+      setPreferencesSaved(true);
       toast.success("Experience preferences saved");
     },
   });
@@ -147,6 +150,7 @@ function SettingsPage() {
   async function onSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    setProfileSaved(false);
     try {
       const { data } = await supabase.auth.getUser();
       if (!data.user) {
@@ -160,6 +164,7 @@ function SettingsPage() {
       if (error) {
         toast.error(error.message);
       } else {
+        setProfileSaved(true);
         toast.success("Profile updated");
       }
     } catch (err) {
@@ -186,9 +191,10 @@ function SettingsPage() {
   async function onSignOut() {
     setSigningOut(true);
     try {
-      await supabase.auth.signOut();
+      await qc.cancelQueries();
       qc.clear();
-      navigate({ to: "/portal/login" });
+      await supabase.auth.signOut();
+      navigate({ to: "/portal/login", replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not sign out");
       setSigningOut(false);
@@ -262,6 +268,7 @@ function SettingsPage() {
               </Button>
             </div>
           </form>
+          {profileSaved && <p role="status" className="mt-3 text-sm text-gold">Profile updated</p>}
         </section>
 
         {/* Read-only access & role posture */}
@@ -312,6 +319,7 @@ function SettingsPage() {
 
       {/* Motion & audio preferences */}
       <section className="rounded-xl border border-border bg-surface p-6 space-y-5">
+        {preferencesSaved && <p role="status" className="text-sm text-gold">Experience preferences saved</p>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Sliders className="h-4 w-4 text-gold shrink-0" />

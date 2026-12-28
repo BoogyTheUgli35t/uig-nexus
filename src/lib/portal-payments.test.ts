@@ -5,8 +5,8 @@ describe("portal payments", () => {
   it("charges one twelfth of annual rent", () => {
     expect(rentInstalmentKobo(1_200_000)).toBe(100_000 * 100);
   });
-  it("caps rent at Stripe's NGN limit", () => {
-    expect(rentInstalmentKobo(60_000_000)).toBe(STRIPE_MAX_KOBO);
+  it("does not silently undercharge a large contractual installment", () => {
+    expect(rentInstalmentKobo(60_000_000)).toBe(500_000_000);
   });
   it("returns 0 when no rent set", () => {
     expect(rentInstalmentKobo(0)).toBe(0);

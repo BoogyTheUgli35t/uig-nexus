@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { PRODUCT_CATALOG, type ProductSlug } from "./product-catalog";
+import { PRODUCT_CATALOG } from "./product-catalog";
+import { validateAppOrigin } from "./payment-origin";
 
 export const getProductAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -28,32 +29,6 @@ const CheckoutInput = z.object({
   interval: z.enum(["month", "year"]),
   origin: z.string().url(),
 });
-
-export function validateAppOrigin(origin: string) {
-  const parsed = new URL(origin);
-  const allowed = new Set([
-    "https://nexus.unifiedinnovationsgroup.online",
-    "https://uig-nexus-forge.lovable.app",
-    "https://id-preview--e7f2d28c-3f58-49f2-8e1b-4904ccaa481a.lovable.app",
-    "http://localhost:8080",
-    "http://localhost:3000",
-  ]);
-  const appUrl = process.env["APP_URL"];
-  if (appUrl) {
-    try {
-      allowed.add(new URL(appUrl).origin);
-    } catch {
-      /* ignore malformed APP_URL */
-    }
-  }
-  const isPreviewHost =
-    parsed.protocol === "https:" &&
-    (parsed.hostname.endsWith(".run.app") || parsed.hostname.endsWith(".lovable.app"));
-  if ((!allowed.has(parsed.origin) && !isPreviewHost) || parsed.origin !== origin) {
-    throw new Error("Invalid checkout origin.");
-  }
-  return parsed.origin;
-}
 
 export const getMySubscriptions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

@@ -82,7 +82,7 @@ export function NexusLanding() {
         <div className="nexus-hero-shade" />
         <div className="nexus-hero-content mx-auto max-w-7xl px-5 sm:px-8">
           <motion.div
-            initial={reduced ? false : { opacity: 0, y: 14 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: EASE_LUXURY }}
             className="max-w-3xl"
@@ -138,7 +138,7 @@ export function NexusLanding() {
       <section className="nexus-section mx-auto max-w-7xl px-5 sm:px-8">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.15fr] items-center">
           <motion.div
-            initial={reduced ? false : { opacity: 0, y: 12 }}
+            initial={false}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.4, ease: EASE_LUXURY }}
