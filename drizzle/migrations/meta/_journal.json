@@ -15,6 +15,13 @@
       "when": 1796967537590,
       "tag": "0001_paid_product_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798443161523,
+      "tag": "0002_server_owned_billing_and_team_scope",
+      "breakpoints": true
     }
   ]
 }

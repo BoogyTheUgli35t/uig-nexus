@@ -1,0 +1,3 @@
+REVOKE INSERT,UPDATE,DELETE ON public.billing_transactions FROM authenticated;
+CREATE POLICY "paid division notifications" ON public.notifications AS RESTRICTIVE FOR SELECT TO authenticated USING(division IS NULL OR public.can_use_product(division));
+CREATE POLICY "paid division realtime messages" ON public.messages AS RESTRICTIVE FOR SELECT TO authenticated USING(public.can_use_product(division));
