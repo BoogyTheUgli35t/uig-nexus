@@ -214,6 +214,7 @@ export const saveMyProfile = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ full_name: z.string().trim().min(1).max(100) }).parse(input))
   .handler(async ({ context, data }) => {
     const { data: profile, error } = await context.supabase.from("profiles").update({ full_name: data.full_name }).eq("id", context.userId).select("full_name").maybeSingle();
-    if (error || !profile) throw new Error("Could not save your profile. Please retry.");
+    if (error) { console.error("Profile save failed", error.code, error.message); throw new Error("Could not save your profile. Please retry."); }
+    if (!profile) throw new Error("Your account profile could not be found. Please retry.");
     return profile;
   });
