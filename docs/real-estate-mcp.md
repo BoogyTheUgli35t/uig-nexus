@@ -50,7 +50,7 @@ operational records are inserted by these tools.
 Use the project's existing test runner:
 
 ```sh
-npm run test -- src/lib/mcp/tools/real-estate.test.ts
+npm run test -- src/lib/mcp/tools/real-estate.test.ts src/lib/mcp/tools/real-estate-transport.test.ts
 npm run typecheck
 npm run test
 npm run build
@@ -60,8 +60,13 @@ Tests instantiate the real Supabase client with a local intercepted fetch.
 The mock backend cannot reach a real Supabase project and does not seed data.
 Tests cover roles, entitlement, issuer binding, public-key restriction,
 bearer propagation, pagination, query fields, explicit errors, aggregate
-completeness and existing tool registrations. They do not prove live OAuth,
-deployed RLS behavior or real data provenance. Production approval requires
+completeness and existing tool registrations. The HTTP-boundary tests additionally exercise the actual TanStack MCP SDK with a
+locally generated RSA signing key, verified JWT claims, isolated JWKS and
+intercepted Supabase responses. They cover listing all ten tools, dispatching the
+original division catalog and new property tool, rejecting missing, expired,
+wrong-issuer, wrong-audience, missing-client-claim and tampered tokens, denying
+unentitled and non-internal accounts, and schema rejection before database reads.
+These tests do not prove live OAuth, deployed RLS behavior or real data provenance. Production approval requires
 a separate authenticated preview/staging check against an isolated database with
 appropriate authorized test accounts and verified data. Use the manifest's
 existing OAuth issuer only for the database it represents.
@@ -75,3 +80,12 @@ The base revision's existing package lock and package manifest disagree, so
 dependencies for validation; the unrelated lockfile rewrite is deliberately
 excluded from this branch. Repair the baseline lockfile separately before
 relying on clean CI or rollout.
+
+### Development verification (2027-01-02)
+
+- 23 business handler tests and 11 HTTP authentication/dispatch tests passed.
+- All 116 application tests and full TypeScript check passed.
+- Changed-file ESLint checks passed; the earlier full build passed.
+- GitHub feature branch only; connected Lovable project remains on its original
+  main commit. The connected Supabase account does not expose the Nexus project,
+  so no authenticated deployed staging or production-record checks were performed.
