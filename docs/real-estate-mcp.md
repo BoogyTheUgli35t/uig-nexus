@@ -75,11 +75,12 @@ The MCP SDK regenerates routes and its manifest during the build. Do not
 manually change the generated routes. Do not merge, publish, enable production
 automation or run the repository's production-secret E2E workflow until reviewed.
 
-The base revision's existing package lock and package manifest disagree, so
-`npm ci` fails before feature code is reached. A local `npm install` reconciled
-dependencies for validation; the unrelated lockfile rewrite is deliberately
-excluded from this branch. Repair the baseline lockfile separately before
-relying on clean CI or rollout.
+The base revision's existing package lock and package manifest disagreed. The
+lockfile is now reconciled in a separate development commit; the package manifest
+is unchanged. A fresh `npm ci` in an isolated checkout succeeded. Repository-wide
+lint still fails on pre-existing formatting and one explicit-any error outside
+the MCP implementation; changed-file lint passes. Do not treat the whole CI
+pipeline as green.
 
 ### Development verification (2027-01-02)
 
@@ -89,3 +90,35 @@ relying on clean CI or rollout.
 - GitHub feature branch only; connected Lovable project remains on its original
   main commit. The connected Supabase account does not expose the Nexus project,
   so no authenticated deployed staging or production-record checks were performed.
+
+### Staging-readiness verification (2027-01-02)
+
+- Read-only Lovable Cloud database metadata confirms all seven business tables
+  and three access-role tables exist, with 103 columns in total. Each table has
+  RLS enabled and authenticated SELECT privileges, and the entitlement RPC
+  `can_use_product(_slug text)` grants authenticated EXECUTE. Existing policy
+  definitions were inspected; no data rows, client identities, credentials or
+  production records were read or changed. Metadata alone does not establish
+  effective visibility for an individual account; the actual signed-in caller
+  and data provenance require staging verification.
+- Clean install, full project typecheck, 116/116 tests, changed-file lint and
+  standard Cloudflare-targeted application build passed. Repository-wide lint
+  reported 2,714 errors (2,713 autofixable) and 13 warnings in pre-existing files
+  outside the MCP implementation. No unrelated application formatting was changed.
+- `vite preview` expected an absent `dist/server/server.js` on this checkout;
+  local Wrangler could not start because the execution environment blocks
+  network-interface enumeration. A separate **local-only** Node-targeted build
+  succeeded with `NITRO_PRESET=node-server`. Run it with
+  `NITRO_HOST=127.0.0.1 NITRO_PORT=4175 node .output/server/index.mjs` after
+  building with non-production or isolated staging configuration. A real
+  localhost HTTP request to `POST /mcp` returned 401 and a
+  `WWW-Authenticate` challenge; OAuth protected-resource metadata returned 200
+  and matched the configured issuer. This smoke test had no bearer and did not
+  access the live database. It is not a production-runtime or authenticated
+  live-data verification.
+- The standalone Supabase connector exposes only an unrelated inactive project.
+  Lovable database inspection provides metadata, not caller OAuth credentials
+  or a proven isolated staging instance. Use a data-less staging database and
+  test accounts for authenticated remote validation; never publish or migrate
+  the live project for testing. Verify the preview's exact branch, issuer,
+  database and permissions before any tool invocation.
