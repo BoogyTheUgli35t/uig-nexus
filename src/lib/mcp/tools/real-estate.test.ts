@@ -103,6 +103,15 @@ function callFor(table: string) {
   return call!;
 }
 const page = { page: 1, page_size: 20 };
+// The SDK's handler type represents optional Zod fields as required keys
+// whose values may be undefined. Explicitly supply them in direct calls.
+const propertyPage = {
+  ...page,
+  property_type: undefined,
+  status: undefined,
+  city: undefined,
+  listing_type: undefined,
+};
 
 describe("Nexus Real Estate MCP", () => {
   it("preserves the two existing tools, registers all eight and marks them read-only", () => {
@@ -131,24 +140,24 @@ describe("Nexus Real Estate MCP", () => {
     ).toBe(false);
   });
   it("returns auth-required without a query for unauthenticated caller", async () => {
-    const result = await listProperties.handler(page, new ToolContext(undefined));
+    const result = await listProperties.handler(propertyPage, new ToolContext(undefined));
     expect(result).toMatchObject({ isError: true, structuredContent: { code: "AUTH_REQUIRED" } });
     expect(calls).toHaveLength(0);
   });
   it("does not forward bearer to a mismatched issuer", async () => {
     expect(
-      await listProperties.handler(page, context("https://wrong.invalid/auth/v1")),
+      await listProperties.handler(propertyPage, context("https://wrong.invalid/auth/v1")),
     ).toMatchObject({ isError: true, structuredContent: { code: "UNAVAILABLE" } });
     expect(calls).toHaveLength(0);
   });
   it("rejects a privileged Supabase key before requesting data", async () => {
     vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_secret_test");
-    expect(await listProperties.handler(page, context())).toMatchObject({ isError: true });
+    expect(await listProperties.handler(propertyPage, context())).toMatchObject({ isError: true });
     expect(calls).toHaveLength(0);
   });
   it("requires entitlement even for admin", async () => {
     entitlement = false;
-    expect(await listProperties.handler(page, context())).toMatchObject({
+    expect(await listProperties.handler(propertyPage, context())).toMatchObject({
       isError: true,
       structuredContent: { code: "FORBIDDEN" },
     });
@@ -158,7 +167,7 @@ describe("Nexus Real Estate MCP", () => {
     "denies an unassigned %s with product entitlement",
     async (role) => {
       tables.user_roles = [{ role }];
-      expect(await listProperties.handler(page, context())).toMatchObject({
+      expect(await listProperties.handler(propertyPage, context())).toMatchObject({
         isError: true,
         structuredContent: { code: "FORBIDDEN" },
       });
@@ -168,7 +177,7 @@ describe("Nexus Real Estate MCP", () => {
   it("allows assigned staff and uses caller bearer + publishable key only", async () => {
     tables.user_roles = [{ role: "staff" }];
     tables.user_divisions = [{ id }];
-    expect(await listProperties.handler(page, context())).toMatchObject({
+    expect(await listProperties.handler(propertyPage, context())).toMatchObject({
       structuredContent: { provenance: "unverified_database_records", records: [{ id }] },
     });
     expect(callFor("user_divisions").url.searchParams.get("division_slug")).toBe("eq.real-estate");
@@ -189,19 +198,19 @@ describe("Nexus Real Estate MCP", () => {
   it("allows a Real Estate division administrator", async () => {
     tables.user_roles = [{ role: "client" }];
     tables.division_admins = [{ id }];
-    expect(await listProperties.handler(page, context())).not.toHaveProperty("isError");
+    expect(await listProperties.handler(propertyPage, context())).not.toHaveProperty("isError");
     expect(callFor("division_admins").url.searchParams.get("division_slug")).toBe("eq.real-estate");
     expect(callFor("division_admins").url.searchParams.get("user_id")).toBe("eq." + user);
   });
   it("does not leak backend exceptions or falsely return empty data", async () => {
     errors.add("properties");
-    const result = await listProperties.handler(page, context());
+    const result = await listProperties.handler(propertyPage, context());
     expect(result).toMatchObject({ isError: true, structuredContent: { code: "UNAVAILABLE" } });
     expect(JSON.stringify(result)).not.toContain(token);
   });
   it("fails closed on role/entitlement query error", async () => {
     errors.add("user_roles");
-    expect(await listProperties.handler(page, context())).toMatchObject({ isError: true });
+    expect(await listProperties.handler(propertyPage, context())).toMatchObject({ isError: true });
     expect(calls.some((r) => r.url.pathname.endsWith("/properties"))).toBe(false);
   });
   it("lists properties with stable ranges, exact counts and filters", async () => {
@@ -209,6 +218,7 @@ describe("Nexus Real Estate MCP", () => {
     expect(
       await listProperties.handler(
         {
+          ...propertyPage,
           page: 2,
           page_size: 10,
           city: "Lagos",
@@ -226,14 +236,14 @@ describe("Nexus Real Estate MCP", () => {
   });
   it("flags missing counts and truncated pages", async () => {
     missingCount.add("properties");
-    expect(await listProperties.handler(page, context())).toMatchObject({ isError: true });
+    expect(await listProperties.handler(propertyPage, context())).toMatchObject({ isError: true });
     missingCount.clear();
     cap = 0;
-    expect(await listProperties.handler(page, context())).toMatchObject({ isError: true });
+    expect(await listProperties.handler(propertyPage, context())).toMatchObject({ isError: true });
   });
   it("returns an empty visible dataset as an observed zero with provenance", async () => {
     tables.properties = [];
-    expect(await listProperties.handler(page, context())).toMatchObject({
+    expect(await listProperties.handler(propertyPage, context())).toMatchObject({
       structuredContent: {
         records: [],
         pagination: { total_visible: 0, next_page: null },
@@ -255,7 +265,10 @@ describe("Nexus Real Estate MCP", () => {
   });
   it("filters follow-ups and omits contact info; checks lead visibility before activities", async () => {
     expect(
-      await listLeads.handler({ ...page, due_on_or_before: "2027-01-01" }, context()),
+      await listLeads.handler(
+        { ...page, stage: undefined, property_id: undefined, due_on_or_before: "2027-01-01" },
+        context(),
+      ),
     ).not.toHaveProperty("isError");
     const query = callFor("leads").url.searchParams;
     expect(query.get("next_follow_up_date")).toBe("lte.2027-01-01");
@@ -269,7 +282,12 @@ describe("Nexus Real Estate MCP", () => {
   it("returns filtered lease and maintenance queues without sensitive fields", async () => {
     expect(
       await listTenants.handler(
-        { ...page, payment_status: "overdue", lease_ends_on_or_before: "2027-02-01" },
+        {
+          ...page,
+          property_id: undefined,
+          payment_status: "overdue",
+          lease_ends_on_or_before: "2027-02-01",
+        },
         context(),
       ),
     ).not.toHaveProperty("isError");
@@ -278,7 +296,10 @@ describe("Nexus Real Estate MCP", () => {
     );
     expect(callFor("tenants").url.searchParams.get("lease_end")).toBe("lte.2027-02-01");
     expect(
-      await listMaintenanceRequests.handler({ ...page, priority: "urgent" }, context()),
+      await listMaintenanceRequests.handler(
+        { ...page, property_id: undefined, status: undefined, priority: "urgent" },
+        context(),
+      ),
     ).not.toHaveProperty("isError");
     expect(callFor("maintenance_requests").url.searchParams.get("select")).not.toMatch(
       /tenant_id|staff_notes/,
