@@ -36,11 +36,9 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     params.set("client_reference_id", context.userId);
     if (context.claims?.email) params.set("customer_email", String(context.claims.email));
 
-    const recurring = data.mode === "subscription";
     params.set("line_items[0][price_data][currency]", data.currency);
     params.set("line_items[0][price_data][product_data][name]", data.productName);
     params.set("line_items[0][price_data][unit_amount]", String(Math.round(data.amount * 100)));
-    if (recurring) params.set("line_items[0][price_data][recurring][interval]", "month");
     params.set("line_items[0][quantity]", String(data.quantity));
 
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {

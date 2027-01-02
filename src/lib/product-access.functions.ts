@@ -208,3 +208,12 @@ export const getExperiencePreferences = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return data ?? { reduced_motion: false, sound_enabled: false };
   });
+
+export const saveMyProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ full_name: z.string().trim().min(1).max(100) }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: profile, error } = await context.supabase.from("profiles").update({ full_name: data.full_name }).eq("id", context.userId).select("full_name").maybeSingle();
+    if (error || !profile) throw new Error("Could not save your profile. Please retry.");
+    return profile;
+  });

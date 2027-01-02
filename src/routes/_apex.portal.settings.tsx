@@ -24,6 +24,7 @@ import {
   getProductAccess,
   manageSubscription,
   saveExperiencePreferences,
+  saveMyProfile,
 } from "@/lib/product-access.functions";
 import { PRODUCT_CATALOG } from "@/lib/product-catalog";
 import { authHeaders } from "@/lib/auth-headers";
@@ -74,6 +75,7 @@ function SettingsPage() {
   const [profileLoading, setProfileLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [preferencesSaved, setPreferencesSaved] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [managingId, setManagingId] = useState<string | null>(null);
@@ -151,23 +153,13 @@ function SettingsPage() {
     e.preventDefault();
     setSaving(true);
     setProfileSaved(false);
+    setProfileError("");
     try {
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) {
-        setSaving(false);
-        return;
-      }
-      const { error } = await supabase
-        .from("profiles")
-        .update({ full_name: name.trim() })
-        .eq("id", data.user.id);
-      if (error) {
-        toast.error(error.message);
-      } else {
-        setProfileSaved(true);
-        toast.success("Profile updated");
-      }
+      await saveMyProfile({ data: { full_name: name }, headers: await authHeaders() });
+      setProfileSaved(true);
+      toast.success("Profile updated");
     } catch (err) {
+      setProfileError(err instanceof Error ? err.message : "Could not update profile");
       toast.error(err instanceof Error ? err.message : "Could not update profile");
     } finally {
       setSaving(false);
@@ -269,6 +261,7 @@ function SettingsPage() {
             </div>
           </form>
           {profileSaved && <p role="status" className="mt-3 text-sm text-gold">Profile updated</p>}
+          {profileError && <p role="alert" className="mt-3 text-sm text-destructive">{profileError}</p>}
         </section>
 
         {/* Read-only access & role posture */}

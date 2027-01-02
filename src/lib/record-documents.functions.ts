@@ -63,9 +63,17 @@ export const attachRecordDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => AttachSchema.parse(i))
   .handler(async ({ context, data }) => {
+    const expectedDivision = data.record_table === "shipments" ? "logistics" : data.record_table === "fields" ? "agritech" : data.record_table === "projects" ? "technology" : "real-estate";
     if (!data.file_path.startsWith(`${context.userId}/`)) {
       throw new Error("You can only attach files you uploaded.");
     }
+    if (data.division !== expectedDivision || !data.file_path.startsWith(`${context.userId}/${expectedDivision}/${data.record_table}/${data.record_id}/`)) throw new Error("Document must belong to this record and product.");
+    const { data: record, error: recordError } = await context.supabase.from(data.record_table).select("id").eq("id", data.record_id).maybeSingle();
+    if (recordError || !record) throw new Error("This record is not accessible.");
+    const slash = data.file_path.lastIndexOf("/");
+    const filename = data.file_path.slice(slash + 1);
+    const { data: objects, error: objectError } = await context.supabase.storage.from("document-library").list(data.file_path.slice(0, slash), { search: filename, limit: 10 });
+    if (objectError || !objects?.some((object) => object.name === filename)) throw new Error("Upload the document before attaching it.");
     const { error } = await context.supabase.from("document_library").insert({
       owner_id: context.userId,
       division: data.division,
